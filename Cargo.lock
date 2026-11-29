@@ -1113,7 +1113,7 @@ dependencies = [
 [[package]]
 name = "geoplumb"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#d30b5ff728e71e90283d177e8a99fc93731bf0b5"
+source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#1ee0dda4328309fe9b89bb1182edd2c081ba3721"
 dependencies = [
  "base64 0.22.1",
  "copc-core",
@@ -1133,6 +1133,7 @@ dependencies = [
  "ruzstd",
  "serde_json",
  "shapefile",
+ "smartcore",
  "terrano-core",
  "thiserror 2.0.20",
  "tokio",
@@ -1143,7 +1144,7 @@ dependencies = [
 [[package]]
 name = "geoplumb-server"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#d30b5ff728e71e90283d177e8a99fc93731bf0b5"
+source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#1ee0dda4328309fe9b89bb1182edd2c081ba3721"
 dependencies = [
  "axum",
  "clap",
@@ -2251,6 +2252,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "ordered-float"
+version = "5.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f59006ce1e204c30956638535b74d317bca99477b9356dfaec54c37f6f600ab"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "ort"
 version = "2.0.0-rc.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2533,7 +2543,7 @@ dependencies = [
 [[package]]
 name = "projicio-core"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/projicio.git?branch=master#8d06c0e6851b1e38604934d99abdf11c9fe96e83"
+source = "git+https://github.com/GeoLang/projicio.git?branch=master#c55522adcc8c81649d5b742718fae421531ba194"
 dependencies = [
  "geotiff-reader",
  "projicio-epsg-format",
@@ -2544,7 +2554,7 @@ dependencies = [
 [[package]]
 name = "projicio-epsg-format"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/projicio.git?branch=master#8d06c0e6851b1e38604934d99abdf11c9fe96e83"
+source = "git+https://github.com/GeoLang/projicio.git?branch=master#c55522adcc8c81649d5b742718fae421531ba194"
 
 [[package]]
 name = "pulp"
@@ -3276,6 +3286,21 @@ name = "smallvec"
 version = "1.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba467056f1b547ed52077911161fc86985becbc60e8e1857c8a144dab0def891"
+
+[[package]]
+name = "smartcore"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8027848a0450ef3014a0d4a76c94ab7ac70bd3f94cf77ea5bacb437ef4686ba8"
+dependencies = [
+ "approx",
+ "cfg-if",
+ "ndarray 0.17.2",
+ "num",
+ "num-traits",
+ "ordered-float",
+ "rand 0.10.3",
+]
 
 [[package]]
 name = "socket2"

@@ -299,8 +299,12 @@ fn georeference(features: &[VectorFeature], grid: &MapGrid) -> Result<Vec<Vector
     let source = Crs(grid.epsg).authority();
     let transform = projicio_core::Transform::new(&source, &Crs::WGS84.authority())
         .map_err(|e| format!("{source} to EPSG:4326: {e}"))?;
-    map_coordinates(&mapped, |x, y| transform.convert(x, y))
-        .map_err(|e| format!("{source} to EPSG:4326: {e}"))
+    map_coordinates(&mapped, |x, y| {
+        transform
+            .convert(projicio_core::Coord3d { x, y, z: 0.0 })
+            .map(|point| (point.x, point.y))
+    })
+    .map_err(|e| format!("{source} to EPSG:4326: {e}"))
 }
 
 #[allow(clippy::too_many_arguments)]
