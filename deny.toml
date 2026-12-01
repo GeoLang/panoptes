@@ -2,7 +2,10 @@
 all-features = true
 
 [advisories]
-ignore = []
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, and comes only through gdal and las" },
+    { id = "RUSTSEC-2024-0436", reason = "paste is unmaintained, and comes only through zarrs, pulp and rav1e" },
+]
 
 [licenses]
 allow = [
