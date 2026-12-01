@@ -59,13 +59,36 @@ fn write_layer_file(directory: &Path, cog: &Path) -> std::path::PathBuf {
     layer_file
 }
 
-fn run_segment(directory: &Path, layer_file: &Path, layer: &str, bbox: &str) -> Output {
+#[derive(Clone, Copy)]
+struct PullGrid {
+    crs: u32,
+    resolution: f64,
+}
+
+const WEB_MERCATOR_GRID: PullGrid = PullGrid {
+    crs: 3857,
+    resolution: PIXEL_SIZE,
+};
+
+const LON_LAT_GRID: PullGrid = PullGrid {
+    crs: 4326,
+    resolution: 0.0001,
+};
+
+fn run_segment(
+    directory: &Path,
+    layer_file: &Path,
+    layer: &str,
+    bbox: &str,
+    grid: PullGrid,
+) -> Output {
     Command::new(env!("CARGO_BIN_EXE_panoptes"))
         .current_dir(directory)
         .args(["segment", "--layer-file"])
         .arg(layer_file)
         .args(["--layer", layer, "--bbox", bbox])
-        .args(["--resolution", &PIXEL_SIZE.to_string(), "--crs", "3857"])
+        .args(["--resolution", &grid.resolution.to_string()])
+        .args(["--crs", &grid.crs.to_string()])
         .args(["--engine", "threshold", "--tile-size", "256"])
         .args(["--output", "out.geojson"])
         .output()
@@ -131,7 +154,13 @@ fn layer_square_comes_out_in_lon_lat() {
         fixture_max_y() - inset
     );
 
-    let output = run_segment(directory.path(), &layer_file, "square", &bbox);
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "square",
+        &bbox,
+        WEB_MERCATOR_GRID,
+    );
     assert!(
         output.status.success(),
         "segment failed: {}",
@@ -190,7 +219,13 @@ fn unknown_layer_lists_the_layer_names() {
     let cog = directory.path().join("square.tif");
     let layer_file = write_layer_file(directory.path(), &cog);
 
-    let output = run_segment(directory.path(), &layer_file, "missing", "0,0,1,1");
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "missing",
+        "0,0,1,1",
+        WEB_MERCATOR_GRID,
+    );
 
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -218,7 +253,13 @@ fn layer_already_in_the_crs_keeps_its_own_grid() {
         origin_y
     );
 
-    let output = run_segment(directory.path(), &layer_file, "square", &bbox);
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "square",
+        &bbox,
+        WEB_MERCATOR_GRID,
+    );
     assert!(
         output.status.success(),
         "segment failed: {}",
@@ -242,6 +283,104 @@ fn layer_already_in_the_crs_keeps_its_own_grid() {
             "{name} is {got}, expected {expected}"
         );
     }
+}
+
+#[test]
+fn layer_pulled_on_a_lon_lat_grid_is_reprojected_onto_it() {
+    let directory = tempfile::tempdir().unwrap();
+    let cog = directory.path().join("square.tif");
+    write_square_cog(&cog, fixture_min_x(), fixture_max_y());
+    let layer_file = write_layer_file(directory.path(), &cog);
+    let extent = PIXEL_SIZE * SIDE_PX as f64;
+    let (west, south) = lon_lat(fixture_min_x(), fixture_max_y() - extent);
+    let (east, north) = lon_lat(fixture_min_x() + extent, fixture_max_y());
+
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "square",
+        &format!("{west},{south},{east},{north}"),
+        LON_LAT_GRID,
+    );
+    assert!(
+        output.status.success(),
+        "segment failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let extent_found = largest_square_extent(directory.path());
+    let square_min_x = fixture_min_x() + SQUARE_COLUMN as f64 * PIXEL_SIZE;
+    let square_max_y = fixture_max_y() - SQUARE_ROW as f64 * PIXEL_SIZE;
+    let side = SQUARE_SIDE_PX as f64 * PIXEL_SIZE;
+    let (expected_min_lon, expected_min_lat) = lon_lat(square_min_x, square_max_y - side);
+    let (expected_max_lon, expected_max_lat) = lon_lat(square_min_x + side, square_max_y);
+    // pulled pixels are at most the requested size, and a traced edge lands within half of one
+    let tolerance = LON_LAT_GRID.resolution;
+    for (name, got, expected) in [
+        ("min lon", extent_found.min_lon, expected_min_lon),
+        ("max lon", extent_found.max_lon, expected_max_lon),
+        ("min lat", extent_found.min_lat, expected_min_lat),
+        ("max lat", extent_found.max_lat, expected_max_lat),
+    ] {
+        assert!(
+            (got - expected).abs() < tolerance,
+            "{name} is {got}, expected {expected} within {tolerance}"
+        );
+    }
+}
+
+#[test]
+fn window_past_the_pole_fails_with_the_reprojection_error() {
+    let directory = tempfile::tempdir().unwrap();
+    let cog = directory.path().join("square.tif");
+    write_square_cog(&cog, fixture_min_x(), fixture_max_y());
+    let layer_file = write_layer_file(directory.path(), &cog);
+
+    // latitudes past 90 have no web mercator image, so the reproject finds no source window
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "square",
+        "0,91,10,99",
+        PullGrid {
+            crs: 4326,
+            resolution: 0.01,
+        },
+    );
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("Failed to pull layer square: reprojection failed"),
+        "stderr does not carry the reprojection error: {stderr}"
+    );
+    assert!(!directory.path().join("out.geojson").exists());
+}
+
+#[test]
+fn crs_code_outside_the_epsg_registry_fails_naming_it() {
+    let directory = tempfile::tempdir().unwrap();
+    let cog = directory.path().join("square.tif");
+    write_square_cog(&cog, fixture_min_x(), fixture_max_y());
+    let layer_file = write_layer_file(directory.path(), &cog);
+
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "square",
+        "0,0,1,1",
+        PullGrid {
+            crs: 99999,
+            resolution: 1.0,
+        },
+    );
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("EPSG:99999"),
+        "stderr does not name the crs: {stderr}"
+    );
 }
 
 fn write_gdal_layer_file(directory: &Path, cog: &Path) -> std::path::PathBuf {
@@ -269,10 +408,22 @@ fn gdal_layer_comes_out_where_the_cog_layer_does() {
     let cog_layers = write_layer_file(directory.path(), &cog);
     let gdal_layers = write_gdal_layer_file(directory.path(), &cog);
 
-    let cog_output = run_segment(directory.path(), &cog_layers, "square", &bbox);
+    let cog_output = run_segment(
+        directory.path(),
+        &cog_layers,
+        "square",
+        &bbox,
+        WEB_MERCATOR_GRID,
+    );
     assert!(cog_output.status.success());
     let from_cog = std::fs::read_to_string(directory.path().join("out.geojson")).unwrap();
-    let gdal_output = run_segment(directory.path(), &gdal_layers, "square", &bbox);
+    let gdal_output = run_segment(
+        directory.path(),
+        &gdal_layers,
+        "square",
+        &bbox,
+        WEB_MERCATOR_GRID,
+    );
     assert!(
         gdal_output.status.success(),
         "segment failed: {}",
@@ -290,7 +441,13 @@ fn gdal_layer_without_the_feature_names_it() {
     let cog = directory.path().join("square.tif");
     let layer_file = write_gdal_layer_file(directory.path(), &cog);
 
-    let output = run_segment(directory.path(), &layer_file, "square", "0,0,1,1");
+    let output = run_segment(
+        directory.path(),
+        &layer_file,
+        "square",
+        "0,0,1,1",
+        WEB_MERCATOR_GRID,
+    );
 
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);

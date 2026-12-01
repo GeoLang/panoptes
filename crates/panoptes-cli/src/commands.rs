@@ -215,13 +215,13 @@ impl Transform for CrsDemand {
 
     fn constraint(&self) -> Constraint {
         Constraint::Identity(CapsSet::one(CapsPattern::Raster(RasterPattern {
-            crs: SetField::one(self.0),
+            crs: SetField::one(self.0.clone()),
             ..RasterPattern::default()
         })))
     }
 
-    fn plan(&self, out: &WindowReq) -> WindowReq {
-        *out
+    fn plan(&self, out: &WindowReq) -> geoplumb::Result<WindowReq> {
+        Ok(*out)
     }
 
     fn compute(&self, out: &WindowReq, input: &Chunk) -> geoplumb::Result<Chunk> {
@@ -231,6 +231,7 @@ impl Transform for CrsDemand {
 
 fn pull_layer_image(request: &LayerRequest, channels: usize) -> Result<GeoreferencedImage, String> {
     let time = parse_time(request.time.as_deref())?;
+    let crs = Crs::from_epsg(request.crs).map_err(|e| e.to_string())?;
     let path = &request.layer_file;
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let config = Config::parse(&text).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -245,8 +246,8 @@ fn pull_layer_image(request: &LayerRequest, channels: usize) -> Result<Georefere
     };
     let LayerGraph {
         mut graph, node, ..
-    } = build_layer_graph(layer, &config.layers)?;
-    let node = graph.add_transform(node, Box::new(CrsDemand(Crs(request.crs))));
+    } = build_layer_graph(layer, &config.layers, None, None)?;
+    let node = graph.add_transform(node, Box::new(CrsDemand(crs)));
     let engine = Engine::new(graph, LAYER_CACHE_BYTES).map_err(|e| e.to_string())?;
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     let window = WindowReq {
@@ -285,7 +286,7 @@ fn pull_layer_image(request: &LayerRequest, channels: usize) -> Result<Georefere
             min_x: raster.bbox.min_x,
             max_y: raster.bbox.max_y,
             resolution: raster.resolution,
-            epsg: raster.crs.0,
+            epsg: request.crs,
         },
         nodata_cells,
     })
@@ -293,11 +294,11 @@ fn pull_layer_image(request: &LayerRequest, channels: usize) -> Result<Georefere
 
 fn georeference(features: &[VectorFeature], grid: &MapGrid) -> Result<Vec<VectorFeature>, String> {
     let mapped = pixel_to_map(features, grid);
-    if grid.epsg == Crs::WGS84.0 {
+    if grid.epsg == 4326 {
         return Ok(mapped);
     }
-    let source = Crs(grid.epsg).authority();
-    let transform = projicio_core::Transform::new(&source, &Crs::WGS84.authority())
+    let source = format!("EPSG:{}", grid.epsg);
+    let transform = projicio_core::Transform::new(&source, "EPSG:4326")
         .map_err(|e| format!("{source} to EPSG:4326: {e}"))?;
     map_coordinates(&mapped, |x, y| {
         transform

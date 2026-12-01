@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-12-01
+
+### Changed
+
+- geoplumb locked to ef1d3eb, whose `gdal` feature takes the gdal crate from georust/gdal
+  c0a6266b9 for GDAL 3.13. A layer reprojected onto `--crs` takes the pixel size
+  gdalwarp picks by default as its finest, and a window with no image in the layer's CRS,
+  such as latitudes past 90 on `--crs 4326`, fails with geoplumb's reprojection error. A
+  `--crs` code missing from projicio's EPSG registry fails before the layer file is read.
+
 ## [Unreleased] - 2026-11-28
 
 ### Changed

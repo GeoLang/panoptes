@@ -15,7 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.3",
  "once_cell",
  "serde",
@@ -647,12 +646,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
-name = "crs-definitions"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d18c61d944a9f854f35279f9a5d75ab562fb076dab3f49e53d6f0edbff4f44ea"
-
-[[package]]
 name = "crunchy"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -787,6 +780,17 @@ name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+
+[[package]]
+name = "erased-serde"
+version = "0.4.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1e59b668157f32d3459d4bd634861a06ffa2503a461ca5f0916b9f0252605e66"
+dependencies = [
+ "serde",
+ "serde_core",
+ "typeid",
+]
 
 [[package]]
 name = "errno"
@@ -1003,8 +1007,7 @@ checksum = "1d758ba1b47b00caf47f24925c0074ecb20d6dfcffe7f6d53395c0465674841a"
 [[package]]
 name = "gdal"
 version = "0.19.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e26906e99e54000acd7f6328f85d161e6280390b9b596e06dbed0637a6e29717"
+source = "git+https://github.com/georust/gdal?rev=c0a6266b987a2c2d44aea9956c2cae1ed71445cf#c0a6266b987a2c2d44aea9956c2cae1ed71445cf"
 dependencies = [
  "bitflags 2.13.2",
  "chrono",
@@ -1017,8 +1020,7 @@ dependencies = [
 [[package]]
 name = "gdal-sys"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cceef1cc08a1f031c5717cb645bb361a3114470cc142cc96bc5e62b79695632e"
+source = "git+https://github.com/georust/gdal?rev=c0a6266b987a2c2d44aea9956c2cae1ed71445cf#c0a6266b987a2c2d44aea9956c2cae1ed71445cf"
 dependencies = [
  "pkg-config",
  "semver",
@@ -1114,12 +1116,11 @@ dependencies = [
 [[package]]
 name = "geoplumb"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#1ee0dda4328309fe9b89bb1182edd2c081ba3721"
+source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#ef1d3ebd99c70f6f9f39663ee11cff58f3357f5a"
 dependencies = [
  "base64 0.22.1",
  "copc-core",
  "copc-reader",
- "crs-definitions",
  "csv",
  "futures",
  "gdal",
@@ -1132,6 +1133,7 @@ dependencies = [
  "reqwest",
  "rusqlite",
  "ruzstd",
+ "serde",
  "serde_json",
  "shapefile",
  "smartcore",
@@ -1145,7 +1147,7 @@ dependencies = [
 [[package]]
 name = "geoplumb-server"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#1ee0dda4328309fe9b89bb1182edd2c081ba3721"
+source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#ef1d3ebd99c70f6f9f39663ee11cff58f3357f5a"
 dependencies = [
  "axum",
  "clap",
@@ -1166,7 +1168,7 @@ dependencies = [
 [[package]]
 name = "geotiff-reader"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geotiff-reader?rev=743a653d37aa04699984b32018cdecb4d695da4e#743a653d37aa04699984b32018cdecb4d695da4e"
+source = "git+https://github.com/GeoLang/geotiff-reader?rev=34b82a5b7ca6157de261cb46dcb6389613ab0a09#34b82a5b7ca6157de261cb46dcb6389613ab0a09"
 dependencies = [
  "flate2",
  "image-webp",
@@ -1792,7 +1794,7 @@ dependencies = [
 [[package]]
 name = "jung-core"
 version = "0.2.0"
-source = "git+https://github.com/GeoLang/jung.git?branch=master#b0fb7d379c492a8bb7b7ddbef0b4dc6519fbf5a1"
+source = "git+https://github.com/GeoLang/jung.git?branch=master#fe2139ebdd938ed0d79ef2b2ad3d66b6b283fedb"
 dependencies = [
  "jung-mvt",
  "jung-style",
@@ -1805,7 +1807,7 @@ dependencies = [
 [[package]]
 name = "jung-mvt"
 version = "0.2.0"
-source = "git+https://github.com/GeoLang/jung.git?branch=master#b0fb7d379c492a8bb7b7ddbef0b4dc6519fbf5a1"
+source = "git+https://github.com/GeoLang/jung.git?branch=master#fe2139ebdd938ed0d79ef2b2ad3d66b6b283fedb"
 dependencies = [
  "thiserror 2.0.20",
 ]
@@ -1813,7 +1815,7 @@ dependencies = [
 [[package]]
 name = "jung-style"
 version = "0.2.0"
-source = "git+https://github.com/GeoLang/jung.git?branch=master#b0fb7d379c492a8bb7b7ddbef0b4dc6519fbf5a1"
+source = "git+https://github.com/GeoLang/jung.git?branch=master#fe2139ebdd938ed0d79ef2b2ad3d66b6b283fedb"
 dependencies = [
  "serde",
  "serde_json",
@@ -1885,9 +1887,9 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.38.2"
+version = "0.40.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
+checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "cc",
  "pkg-config",
@@ -2144,7 +2146,7 @@ checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
 [[package]]
 name = "nubis-core"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/nubis.git?branch=master#b758f279a4965f4c13799cf18f4e0c922296f152"
+source = "git+https://github.com/GeoLang/nubis.git?branch=master#c068308317a0d4481cf22336ac3d24f69574e27c"
 dependencies = [
  "thiserror 2.0.20",
 ]
@@ -2544,7 +2546,7 @@ dependencies = [
 [[package]]
 name = "projicio-core"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/projicio.git?branch=master#c55522adcc8c81649d5b742718fae421531ba194"
+source = "git+https://github.com/GeoLang/projicio.git?branch=master#91621bb0e8944af000f96b8287f36d3b05188960"
 dependencies = [
  "geotiff-reader",
  "projicio-epsg-format",
@@ -2555,7 +2557,7 @@ dependencies = [
 [[package]]
 name = "projicio-epsg-format"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/projicio.git?branch=master#c55522adcc8c81649d5b742718fae421531ba194"
+source = "git+https://github.com/GeoLang/projicio.git?branch=master#91621bb0e8944af000f96b8287f36d3b05188960"
 
 [[package]]
 name = "pulp"
@@ -2951,11 +2953,10 @@ checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
 
 [[package]]
 name = "rsqlite-vfs"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c51c9ae4df8a7fba42103df5c621fa3c37eccf3a3c650879e90fc48b11cc192c"
+checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
 dependencies = [
- "hashbrown 0.16.1",
  "thiserror 2.0.20",
 ]
 
@@ -3034,9 +3035,9 @@ dependencies = [
 
 [[package]]
 name = "rusqlite"
-version = "0.40.2"
+version = "0.43.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3"
+checksum = "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba"
 dependencies = [
  "bitflags 2.13.2",
  "fallible-iterator",
@@ -3301,6 +3302,8 @@ dependencies = [
  "num-traits",
  "ordered-float",
  "rand 0.10.3",
+ "serde",
+ "typetag",
 ]
 
 [[package]]
@@ -3336,14 +3339,12 @@ dependencies = [
 
 [[package]]
 name = "sqlite-wasm-rs"
-version = "0.5.5"
+version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc3efc0da82635d7e1ced0053bbbfa8c7ab9645d0bf36ceb4f7127bb85315d75"
+checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
 dependencies = [
  "cc",
- "js-sys",
  "rsqlite-vfs",
- "wasm-bindgen",
 ]
 
 [[package]]
@@ -3419,7 +3420,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -3428,7 +3429,7 @@ dependencies = [
 [[package]]
 name = "terrano-core"
 version = "0.3.0"
-source = "git+https://github.com/GeoLang/terrano.git?branch=master#81d9f758e29d0bfe6e763ef141616f7c17f7d65c"
+source = "git+https://github.com/GeoLang/terrano.git?branch=master#c814f8e3d5f69304e0dbdc832b846a476d46a18b"
 dependencies = [
  "flate2",
  "geotiff-reader",
@@ -3624,7 +3625,7 @@ checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
 [[package]]
 name = "topoi-core"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/topoi.git?branch=master#4cece0a7e48e912120c571d8efdc0d2104f3071a"
+source = "git+https://github.com/GeoLang/topoi.git?branch=master#c4fc58f0d911483398977e0268ee4acce2ad71c6"
 dependencies = [
  "i_overlay 9.2.1",
  "serde",
@@ -3740,10 +3741,40 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
+name = "typeid"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "typetag"
+version = "0.2.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c90e86058a30d42a1a928dfb4b49bb33c98c3a2b4909492e6b0881cd94798ec2"
+dependencies = [
+ "erased-serde",
+ "inventory",
+ "once_cell",
+ "serde",
+ "typetag-impl",
+]
+
+[[package]]
+name = "typetag-impl"
+version = "0.2.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f153acc4e99a5f2a5aefa09fb078be54e26271b2813f6041200b224c098d8328"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
 
 [[package]]
 name = "unicode-ident"
