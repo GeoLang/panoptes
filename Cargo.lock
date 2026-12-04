@@ -546,9 +546,8 @@ dependencies = [
 
 [[package]]
 name = "copc-core"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "202b8bbfe2e572eb4db38b5ba78b0c5ae7ecfdf89e3d694c3ddf15cb77ffa8c9"
+version = "0.10.0"
+source = "git+https://github.com/GeoLang/copc-rust.git?branch=wkt-crs#d3157279d8c2673c545d28b5125f8e7ec2ae4d88"
 dependencies = [
  "las",
  "thiserror 2.0.20",
@@ -556,9 +555,8 @@ dependencies = [
 
 [[package]]
 name = "copc-reader"
-version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e99790fb79c73248d91e3b12932ad8e5af34e4893042fa7a2ec1fb7001b5ac0f"
+version = "0.10.0"
+source = "git+https://github.com/GeoLang/copc-rust.git?branch=wkt-crs#d3157279d8c2673c545d28b5125f8e7ec2ae4d88"
 dependencies = [
  "byteorder",
  "copc-core",
@@ -1125,7 +1123,7 @@ dependencies = [
 [[package]]
 name = "geoplumb"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#ef1d3ebd99c70f6f9f39663ee11cff58f3357f5a"
+source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#b013f90a0db37ab4cb68dba3133f0826cb1dd975"
 dependencies = [
  "base64 0.22.1",
  "copc-core",
@@ -1156,7 +1154,7 @@ dependencies = [
 [[package]]
 name = "geoplumb-server"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#ef1d3ebd99c70f6f9f39663ee11cff58f3357f5a"
+source = "git+https://github.com/GeoLang/geoplumb.git?branch=master#b013f90a0db37ab4cb68dba3133f0826cb1dd975"
 dependencies = [
  "axum",
  "clap",
@@ -2555,7 +2553,7 @@ dependencies = [
 [[package]]
 name = "projicio-core"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/projicio.git?branch=master#91621bb0e8944af000f96b8287f36d3b05188960"
+source = "git+https://github.com/GeoLang/projicio.git?branch=master#6171a53bece2b3065ae929fe7c1a31cd8ca4a5c6"
 dependencies = [
  "geotiff-reader",
  "projicio-epsg-format",
@@ -2566,7 +2564,7 @@ dependencies = [
 [[package]]
 name = "projicio-epsg-format"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/projicio.git?branch=master#91621bb0e8944af000f96b8287f36d3b05188960"
+source = "git+https://github.com/GeoLang/projicio.git?branch=master#6171a53bece2b3065ae929fe7c1a31cd8ca4a5c6"
 
 [[package]]
 name = "pulp"
@@ -3661,7 +3659,7 @@ checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
 [[package]]
 name = "topoi-core"
 version = "0.1.0"
-source = "git+https://github.com/GeoLang/topoi.git?branch=master#c4fc58f0d911483398977e0268ee4acce2ad71c6"
+source = "git+https://github.com/GeoLang/topoi.git?branch=master#4cece0a7e48e912120c571d8efdc0d2104f3071a"
 dependencies = [
  "i_overlay 9.2.1",
  "serde",
