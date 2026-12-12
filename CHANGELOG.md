@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-12-12
+
+### Removed
+
+- The `gdal` feature of `panoptes-cli`. geoplumb has no `gdal` layer source any more, so
+  a `--layer-file` naming one fails to parse, and no build of panoptes needs a system GDAL
+
 ## [Unreleased] - 2026-12-01
 
 ### Changed

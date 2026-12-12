@@ -61,7 +61,7 @@ output shapes the file has to have.
 - **Vector output**: one traced outline per connected component, written as GeoJSON with `class_id`, `area_px` and `confidence` properties
 - **Sliding window**: tiled processing, so the model input is bounded whatever the image size. The CLI overlaps tiles by a quarter of `--tile-size` and has no overlap flag
 - **Quality metrics**: IoU, mean IoU and pixel accuracy against a ground-truth mask
-- **No GDAL**: images decode through the Rust `image` crate. Only the `onnx` and `gdal` features need a system library, ONNX Runtime and GDAL
+- **No GDAL**: images decode through the Rust `image` crate. Only the `onnx` feature needs a system library, ONNX Runtime
 
 ## Architecture
 
@@ -116,8 +116,7 @@ buildings model was trained on 0.3 m imagery and does worse away from it. The la
 to produce as many bands as the model takes, three for buildings, valued 0 to 255, so a
 layer in another range scales itself with a `bandmath` op. Nodata cells become 0 and the
 command prints how many there were. `--time start/end` picks the interval of a
-time-varying source such as `stac`. A `gdal` source needs panoptes built with
-`--features gdal` and a system GDAL, otherwise the layer file fails to parse. A relative
+time-varying source such as `stac`. A relative
 `path` in the layer file resolves against the working directory.
 
 A layer already in `--crs` is read on its own pixel grid. A layer in another CRS is

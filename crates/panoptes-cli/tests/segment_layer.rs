@@ -1,7 +1,9 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
-use terrano_core::{BandedRaster, CogParams, GeoKeyDirectory, Raster, write_cog_bands};
+use terrano_core::{
+    BandedRaster, CogParams, Compression, GeoKeyDirectory, Raster, write_cog_bands,
+};
 
 const EARTH_RADIUS: f64 = 6_378_137.0;
 const WEB_MERCATOR_EDGE: f64 = 20_037_508.342_789_244;
@@ -42,7 +44,7 @@ fn write_square_cog(path: &Path, origin_x: f64, origin_y: f64) {
         origin_y,
         pixel_width: PIXEL_SIZE,
         pixel_height: PIXEL_SIZE,
-        deflate: true,
+        compression: Compression::Deflate,
         ..CogParams::default()
     };
     let mut file = std::fs::File::create(path).unwrap();
@@ -380,79 +382,5 @@ fn crs_code_outside_the_epsg_registry_fails_naming_it() {
     assert!(
         stderr.contains("EPSG:99999"),
         "stderr does not name the crs: {stderr}"
-    );
-}
-
-fn write_gdal_layer_file(directory: &Path, cog: &Path) -> std::path::PathBuf {
-    let layer_file = directory.join("gdal_layers.toml");
-    let text =
-        format!("[[layer]]\nname = \"square\"\nsource = {{ kind = \"gdal\", path = {cog:?} }}\n");
-    std::fs::write(&layer_file, text).unwrap();
-    layer_file
-}
-
-#[cfg(feature = "gdal")]
-#[test]
-fn gdal_layer_comes_out_where_the_cog_layer_does() {
-    let directory = tempfile::tempdir().unwrap();
-    let cog = directory.path().join("square.tif");
-    write_square_cog(&cog, fixture_min_x(), fixture_max_y());
-    let extent = PIXEL_SIZE * SIDE_PX as f64;
-    let bbox = format!(
-        "{},{},{},{}",
-        fixture_min_x(),
-        fixture_max_y() - extent,
-        fixture_min_x() + extent,
-        fixture_max_y()
-    );
-    let cog_layers = write_layer_file(directory.path(), &cog);
-    let gdal_layers = write_gdal_layer_file(directory.path(), &cog);
-
-    let cog_output = run_segment(
-        directory.path(),
-        &cog_layers,
-        "square",
-        &bbox,
-        WEB_MERCATOR_GRID,
-    );
-    assert!(cog_output.status.success());
-    let from_cog = std::fs::read_to_string(directory.path().join("out.geojson")).unwrap();
-    let gdal_output = run_segment(
-        directory.path(),
-        &gdal_layers,
-        "square",
-        &bbox,
-        WEB_MERCATOR_GRID,
-    );
-    assert!(
-        gdal_output.status.success(),
-        "segment failed: {}",
-        String::from_utf8_lossy(&gdal_output.stderr)
-    );
-    let from_gdal = std::fs::read_to_string(directory.path().join("out.geojson")).unwrap();
-
-    assert_eq!(from_gdal, from_cog);
-}
-
-#[cfg(not(feature = "gdal"))]
-#[test]
-fn gdal_layer_without_the_feature_names_it() {
-    let directory = tempfile::tempdir().unwrap();
-    let cog = directory.path().join("square.tif");
-    let layer_file = write_gdal_layer_file(directory.path(), &cog);
-
-    let output = run_segment(
-        directory.path(),
-        &layer_file,
-        "square",
-        "0,0,1,1",
-        WEB_MERCATOR_GRID,
-    );
-
-    assert!(!output.status.success());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("gdal feature"),
-        "stderr does not name the gdal feature: {stderr}"
     );
 }
