@@ -1,78 +1,55 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panoptes: Feature Extraction from Geospatial Imagery</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#c9d1d9;--heading:#f0f6fc;--accent:#58a6ff;--accent2:#3fb950;--muted:#8b949e}
-body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;line-height:1.6}
-a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-.container{max-width:1100px;margin:0 auto;padding:0 24px}
-header{border-bottom:1px solid var(--border);padding:64px 0 40px;text-align:center}
-header h1{font-size:3.5rem;color:var(--heading);margin-bottom:12px}
-header .tagline{font-size:1.3rem;color:var(--muted);max-width:750px;margin:0 auto}
-header .notice{margin:20px auto 0;max-width:750px;background:var(--card);border:1px solid var(--border);border-left:4px solid #d29922;border-radius:6px;padding:14px 18px;font-size:.95rem;text-align:left}
-.badges{margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.badges img{height:24px}
-.hero{display:flex;gap:16px;justify-content:center;margin-top:28px;flex-wrap:wrap}
-.hero a{background:var(--accent);color:#fff;padding:12px 28px;border-radius:6px;font-weight:600;font-size:1rem;transition:opacity .2s}
-.hero a:hover{text-decoration:none;opacity:.85}
-.hero a.secondary{background:var(--card);border:1px solid var(--border)}
-section{padding:56px 0}
-section h2{font-size:1.9rem;color:var(--heading);margin-bottom:28px;border-bottom:1px solid var(--border);padding-bottom:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px}
-.card h3{color:var(--heading);margin-bottom:8px;font-size:1.1rem}
-.card ul{list-style:none;padding:0;margin:0}
-.card ul li{padding:3px 0;color:var(--text);font-size:.9rem}
-.card ul li::before{content:"✓ ";color:var(--accent2);font-weight:bold}
-code{background:#1c2128;padding:2px 6px;border-radius:4px;font-size:.85em;color:#f0f6fc}
-pre{background:#1c2128;border:1px solid var(--border);border-radius:8px;padding:16px;overflow-x:auto;font-size:.85rem;color:#f0f6fc;margin:12px 0}
-footer{border-top:1px solid var(--border);padding:32px 0;text-align:center;color:var(--muted);font-size:.85rem}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:24px}
-.stat{text-align:center;padding:20px;background:var(--card);border:1px solid var(--border);border-radius:8px}
-.stat .num{font-size:2rem;color:var(--heading);font-weight:bold}
-.stat .label{color:var(--muted);font-size:.85rem;margin-top:4px}
-table{width:100%;border-collapse:collapse;margin:16px 0}
-th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);font-size:.9rem}
-th{color:var(--heading);background:var(--card)}
-td{color:var(--text)}
-@media(max-width:600px){header h1{font-size:2.2rem}.grid{grid-template-columns:1fr}}
-</style>
+<meta name="description" content="A Rust library and CLI that segments aerial and satellite imagery and writes the result as GeoJSON polygons. It needs no GDAL.">
+<link rel="stylesheet" href="/assets/geolang-pages.css">
 </head>
 <body>
-<header>
-<div class="container">
-<h1>Panoptes</h1>
-<p class="tagline">A Rust library and CLI that segments aerial and satellite imagery and writes the result as GeoJSON polygons. It needs no GDAL.</p>
-<p class="notice"><strong>Experimental.</strong> Building segmentation weights are published as a release asset you download into the working directory. Roads, landcover and vegetation have none, so for those you supply an ONNX model and pass it with <code>--model path/to/model.onnx</code>. Change detection runs no model at all. <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">Model weights</a>.</p>
-<div class="badges">
-<img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License">
-<img src="https://img.shields.io/badge/Rust-2024-orange" alt="Rust">
-<img src="https://github.com/GeoLang/panoptes/actions/workflows/ci.yml/badge.svg" alt="CI">
-</div>
-<div class="hero">
-<a href="https://github.com/GeoLang/panoptes">GitHub</a>
-<a href="https://github.com/GeoLang/panoptes#quick-start" class="secondary">Quick Start</a>
-<a href="#features" class="secondary">Features</a>
-<a href="./api/" class="secondary">API docs</a>
-</div>
-<div class="stats">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+    <nav class="site-nav container" aria-label="Main">
+        <a class="site-brand" href="./">Panoptes</a>
+        <div class="nav-links">
+            <a href="/#projects">All projects</a>
+            <a href="#models">Models</a>
+            <a href="#quickstart">Quick start</a>
+            <a class="nav-source" href="https://github.com/GeoLang/panoptes">GitHub</a>
+        </div>
+    </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+    <div class="hero-content container">
+        <h1><span>Panoptes</span></h1>
+        <p class="hero-sub">A Rust library and CLI that segments aerial and satellite imagery and writes the result as GeoJSON polygons. It needs no GDAL.</p>
+        <div class="hero-actions">
+            <a class="btn btn-accent" href="#quickstart">Quick start</a>
+            <a class="btn" href="https://github.com/GeoLang/panoptes#quick-start">Quick Start</a>
+            <a class="btn" href="#features">Features</a>
+            <a class="btn" href="./api/">API docs</a>
+        </div>
+        <div class="notice">
+            <p><strong>Experimental.</strong> Download the <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">building model weights</a> to your working directory.</p>
+            <p>For roads, land cover, or vegetation, supply your own ONNX model with <code>--model</code>. Change detection runs without a model.</p>
+        </div>
+        <div class="stats">
 <div class="stat"><div class="num">5</div><div class="label">Rust crates</div></div>
 <div class="stat"><div class="num">4</div><div class="label">CLI commands</div></div>
 <div class="stat"><div class="num">1</div><div class="label">Published model weights</div></div>
 </div>
-</div>
-</header>
+    </div>
+</section>
 
 <section>
 <div class="container">
 <h2 id="features">Features</h2>
 <div class="grid">
 <div class="card">
-<h3>Semantic Segmentation</h3>
+<h3 id="segmentation">Semantic Segmentation</h3>
 <ul>
 <li>Per-pixel classification</li>
 <li>Multi-class output with confidence, in the engine only. The CLI configures any <code>--model</code> path as two-class, so classes 2..K are dropped</li>
@@ -163,18 +140,18 @@ td{color:var(--text)}
 </div>
 </section>
 
-<section>
+<section id="models">
 <div class="container">
 <h2>Catalog Models</h2>
 <p>Building weights are published as the <code>panoptes-buildings-v1.onnx</code> asset of the
 <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">weights-buildings-v1 release</a>,
-downloaded into the working directory. The other entries hold metadata only, input size, classes
-and thresholds, so <code>--model roads</code>, <code>--model vegetation</code> and
-<code>--model landcover</code> fall back to the threshold heuristic.
-<code>panoptes-change-v1</code> is listed here and by <code>panoptes models</code>, but it is not a
-<code>--model</code> value. Pass
-<code>--model path/to/model.onnx</code> to run your own segmentation model.</p>
-<table>
+downloaded into the working directory.</p>
+<ul>
+<li><code>--model roads</code>, <code>--model vegetation</code>, and <code>--model landcover</code> use the threshold heuristic. Their catalog entries define input size, classes, and thresholds.</li>
+<li><code>panoptes models</code> lists <code>panoptes-change-v1</code> as catalog metadata. Use the change detection command to compare images.</li>
+<li>Pass <code>--model path/to/model.onnx</code> to run your own segmentation model.</li>
+</ul>
+<div aria-label="Catalog Models" class="table-scroll" role="region" tabindex="0"><table>
 <thead>
 <tr><th>Model</th><th>Task</th><th>Classes</th><th>Status</th></tr>
 </thead>
@@ -185,7 +162,7 @@ and thresholds, so <code>--model roads</code>, <code>--model vegetation</code> a
 <tr><td><code>panoptes-vegetation-v1</code></td><td>Segmentation</td><td>non_vegetation, trees, shrubs, grass</td><td>planned</td></tr>
 <tr><td><code>panoptes-change-v1</code></td><td>Change Detection</td><td>no_change, change</td><td>planned</td></tr>
 </tbody>
-</table>
+</table></div>
 </div>
 </section>
 
@@ -207,7 +184,7 @@ and thresholds, so <code>--model roads</code>, <code>--model vegetation</code> a
 </div>
 </section>
 
-<section>
+<section id="quickstart">
 <div class="container">
 <h2>Quick Start</h2>
 <p>For building segmentation, install with <code>--features onnx</code>, make ONNX Runtime available, and download <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">the building weights</a> into the working directory. Supply an aerial image with buildings visible in it.</p>
@@ -228,12 +205,19 @@ panoptes evaluate --prediction pred.tif --ground-truth gt.tif --num-classes 5</c
 <p>For a georeferenced local or remote COG, see <a href="https://github.com/GeoLang/panoptes/blob/master/docs/reference.md#from-a-geoplumb-layer">the windowed layer example</a>.</p>
 </div>
 </section>
+</main>
 
-<footer>
-<div class="container">
-<p>Part of the <a href="https://github.com/GeoLang">GeoLang</a> geospatial platform. Licensed under <a href="https://github.com/GeoLang/panoptes/blob/master/LICENSE">AGPL-3.0-or-later</a>.</p>
-<p>&copy; 2026 Grok Image Compression Inc. Licensed under AGPL-3.0-or-later.</p>
-</div>
+<footer class="site-footer">
+    <div class="footer-inner container">
+        <div>
+<p>Part of the <a href="/">GeoLang</a> geospatial platform. Licensed under <a href="https://github.com/GeoLang/panoptes/blob/master/LICENSE">AGPL-3.0-or-later</a>.</p>
+<p>© 2026 Grok Image Compression Inc. Licensed under AGPL-3.0-or-later.</p>
+        </div>
+        <div class="footer-links">
+            <a href="/#projects">All projects</a>
+            <a href="https://github.com/GeoLang/panoptes/actions/workflows/ci.yml">CI status</a>
+        </div>
+    </div>
 </footer>
 </body>
 </html>
