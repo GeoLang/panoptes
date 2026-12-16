@@ -169,18 +169,18 @@ downloaded into the working directory.</p>
 <section>
 <div class="container">
 <h2>Architecture</h2>
-<pre><code>┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│  panoptes-raster │◀────│  panoptes-core   │────▶│  panoptes-models │
-│ (tile I/O, COG)  │     │ (tensor, ONNX)   │     │  (catalog, pipe) │
-└──────────────────┘     └──────────────────┘     └──────────────────┘
-                                │
-                           ┌────┴────┐
-                           ▼         ▼
-                    ┌────────────┐ ┌────────────┐
-                    │  panoptes- │ │  panoptes- │
-                    │   vector   │ │    cli     │
-                    │ (GeoJSON)  │ │ (commands) │
-                    └────────────┘ └────────────┘</code></pre>
+<pre class="text-diagram" tabindex="0" role="region" aria-label="Panoptes architecture diagram"><code>+--------------------+    +---------------------+    +--------------------+
+|  panoptes-raster   +&lt;---+    panoptes-core    +---&gt;+  panoptes-models   |
+|  Tile I/O and COG  |    |   Tensors and ONNX  |    | Catalog / pipeline |
++--------------------+    +----------+----------+    +--------------------+
+                                     |
+                        +------------+-------------+
+                        |                          |
+                        v                          v
+             +----------+---------+     +----------+---------+
+             |  panoptes-vector   |     |    panoptes-cli    |
+             |      GeoJSON       |     |      Commands      |
+             +--------------------+     +--------------------+</code></pre>
 </div>
 </section>
 
