@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased] - 2026-12-17
 
+### Fixed
+
+- `panoptes segment` wrote an empty GeoJSON file and exited 0 when ONNX inference failed,
+  for example with `--tile-size 256` on the published buildings weights. It stops at the
+  first failed tile with the error
+- the right and bottom edge of an image was not segmented unless the tiles fitted it
+  exactly, so buildings there were missing. The last tiles are aligned to the edges
+- `panoptes evaluate` scored images of different sizes pixel by pixel in file order, and
+  counted a class in neither image as IoU 1 in the mean. `panoptes change` crashed on a
+  smaller second image. Both commands refuse images of different sizes, and absent classes
+  are left out of the mean
+
 ### Changed
 
 - projicio-core is 0.7.0 and geoplumb is locked to 0d0d3fc, which uses the same version, so

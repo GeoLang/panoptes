@@ -12,7 +12,7 @@ use ort::session::Session;
 use ort::value::Tensor;
 use thiserror::Error;
 
-use crate::inference::{Detection, InferenceEngine, InferenceResult};
+use crate::inference::{Detection, InferenceEngine, InferenceError, InferenceResult};
 use crate::model::{ModelConfig, TaskType};
 use crate::tensor::{
     ImageTensor, ProbabilityMap, argmax_mask, confidence_map, imagenet_normalize, sigmoid,
@@ -255,14 +255,12 @@ fn threshold_foreground_logits(
 }
 
 impl InferenceEngine for OnnxEngine {
-    fn predict(&self, input: &ImageTensor, _config: &ModelConfig) -> InferenceResult {
-        match self.infer(input) {
-            Ok(result) => result,
-            Err(e) => {
-                eprintln!("ONNX inference failed: {e}");
-                InferenceResult::Detection { detections: vec![] }
-            }
-        }
+    fn predict(
+        &self,
+        input: &ImageTensor,
+        _config: &ModelConfig,
+    ) -> Result<InferenceResult, InferenceError> {
+        self.infer(input).map_err(|e| InferenceError(e.to_string()))
     }
 
     fn name(&self) -> &str {

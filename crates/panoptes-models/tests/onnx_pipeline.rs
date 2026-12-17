@@ -53,11 +53,20 @@ fn put_string_field(buf: &mut Vec<u8>, field: u32, s: &str) {
     put_bytes_field(buf, field, s.as_bytes());
 }
 
-/// A float tensor `ValueInfoProto` (elem_type only, dynamic shape).
-fn value_info(name: &str) -> Vec<u8> {
-    // TypeProto.Tensor { elem_type = 1 (FLOAT) }
+/// A float tensor `ValueInfoProto`, with a dynamic shape when `shape` is None.
+fn value_info(name: &str, shape: Option<[u64; 4]>) -> Vec<u8> {
+    // TypeProto.Tensor { elem_type = 1 (FLOAT), shape }
     let mut tensor_type = Vec::new();
     put_varint_field(&mut tensor_type, 1, 1);
+    if let Some(shape) = shape {
+        let mut shape_proto = Vec::new();
+        for length in shape {
+            let mut dimension = Vec::new();
+            put_varint_field(&mut dimension, 1, length);
+            put_bytes_field(&mut shape_proto, 1, &dimension);
+        }
+        put_bytes_field(&mut tensor_type, 2, &shape_proto);
+    }
     // TypeProto { tensor_type = <above> }
     let mut type_proto = Vec::new();
     put_bytes_field(&mut type_proto, 1, &tensor_type);
@@ -69,7 +78,7 @@ fn value_info(name: &str) -> Vec<u8> {
 }
 
 /// Build a `ModelProto` with one `Sigmoid` node: input -> output.
-fn build_sigmoid_onnx() -> Vec<u8> {
+fn build_sigmoid_onnx(input_shape: Option<[u64; 4]>) -> Vec<u8> {
     // NodeProto { input=["input"], output=["output"], op_type="Sigmoid" }
     let mut node = Vec::new();
     put_string_field(&mut node, 1, "input");
@@ -80,8 +89,8 @@ fn build_sigmoid_onnx() -> Vec<u8> {
     let mut graph = Vec::new();
     put_bytes_field(&mut graph, 1, &node);
     put_string_field(&mut graph, 2, "g");
-    put_bytes_field(&mut graph, 11, &value_info("input"));
-    put_bytes_field(&mut graph, 12, &value_info("output"));
+    put_bytes_field(&mut graph, 11, &value_info("input", input_shape));
+    put_bytes_field(&mut graph, 12, &value_info("output", None));
 
     // OperatorSetIdProto { version = 13 } (default domain)
     let mut opset = Vec::new();
@@ -147,16 +156,36 @@ fn class1_confidences(features: &[panoptes_vector::polygonize::VectorFeature]) -
         .collect()
 }
 
-#[test]
-fn onnx_pipeline_produces_real_confidence() {
-    let size = 16;
-    let model_bytes = build_sigmoid_onnx();
+fn sigmoid_model_file(input_shape: Option<[u64; 4]>) -> tempfile::NamedTempFile {
     let mut model_file = tempfile::Builder::new()
         .suffix(".onnx")
         .tempfile()
         .expect("create tempfile");
-    model_file.write_all(&model_bytes).expect("write model");
+    model_file
+        .write_all(&build_sigmoid_onnx(input_shape))
+        .expect("write model");
     model_file.flush().expect("flush model");
+    model_file
+}
+
+#[test]
+fn a_tile_size_the_model_does_not_take_fails() {
+    let model_file = sigmoid_model_file(Some([1, 3, 16, 16]));
+    let config = seg_config(8);
+    let engine = OnnxEngine::load(model_file.path(), config.clone()).expect("load onnx model");
+    let pipeline = Pipeline::new(config);
+
+    let error = pipeline
+        .process(&blob_image(8, 2..6), &engine)
+        .err()
+        .expect("an 8 x 8 tile is not a 16 x 16 input");
+    assert!(error.to_string().contains("16"), "{error}");
+}
+
+#[test]
+fn onnx_pipeline_produces_real_confidence() {
+    let size = 16;
+    let model_file = sigmoid_model_file(None);
 
     let config = seg_config(size);
     let engine = OnnxEngine::load(model_file.path(), config.clone()).expect("load onnx model");
@@ -166,7 +195,7 @@ fn onnx_pipeline_produces_real_confidence() {
     pipeline.min_area = 4.0;
 
     let image = blob_image(size, 4..12);
-    let result = pipeline.process(&image, &engine);
+    let result = pipeline.process(&image, &engine).unwrap();
 
     // correct output shape: the tile's segmentation mask matches the tile size
     assert_eq!(result.tile_results.len(), 1);
@@ -193,7 +222,7 @@ fn onnx_pipeline_produces_real_confidence() {
 
     // the threshold engine on the same image yields a different confidence
     let threshold = ThresholdEngine::new(vec![128.0]);
-    let threshold_result = pipeline.process(&image, &threshold);
+    let threshold_result = pipeline.process(&image, &threshold).unwrap();
     let threshold_conf = class1_confidences(&threshold_result.features);
     assert!(
         !threshold_conf.is_empty(),

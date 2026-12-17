@@ -84,7 +84,7 @@
 <ul>
 <li>Sliding window with overlap</li>
 <li>Configurable tile size</li>
-<li>Whole tiles only, edge remainders dropped</li>
+<li>Whole tiles only, the last ones aligned to the right and bottom edge</li>
 <li>Tiling bounds the model input, not memory: the whole image is decoded to a full-size f32 array first</li>
 </ul>
 </div>
@@ -102,7 +102,7 @@
 <h3>Quality Metrics</h3>
 <ul>
 <li>Intersection over Union (IoU)</li>
-<li>Mean IoU across classes</li>
+<li>Mean IoU across the classes in either mask</li>
 <li>Pixel accuracy scoring</li>
 <li>Per-polygon confidence from the model</li>
 <li>Evaluation against ground truth</li>

@@ -1,5 +1,7 @@
 //! Confidence scoring and quality metrics for predictions.
 
+use ndarray::Zip;
+
 use crate::tensor::{ProbabilityMap, SegmentationMask};
 
 /// Quality metrics for a segmentation prediction.
@@ -51,55 +53,52 @@ pub fn compute_quality(
     }
 }
 
-/// Compute Intersection over Union (IoU) between predicted and ground truth masks.
-pub fn iou(predicted: &SegmentationMask, ground_truth: &SegmentationMask, class_id: u8) -> f32 {
+/// Compute Intersection over Union (IoU) between predicted and ground truth masks, None
+/// for a class in neither mask. Panics when the masks have different shapes.
+pub fn iou(
+    predicted: &SegmentationMask,
+    ground_truth: &SegmentationMask,
+    class_id: u8,
+) -> Option<f32> {
     let mut intersection = 0u64;
     let mut union = 0u64;
 
-    for (p, g) in predicted.iter().zip(ground_truth.iter()) {
-        let p_match = *p == class_id;
-        let g_match = *g == class_id;
+    Zip::from(predicted).and(ground_truth).for_each(|&p, &g| {
+        let p_match = p == class_id;
+        let g_match = g == class_id;
         if p_match && g_match {
             intersection += 1;
         }
         if p_match || g_match {
             union += 1;
         }
-    }
+    });
 
-    if union == 0 {
-        1.0 // Both empty — perfect match
-    } else {
-        intersection as f32 / union as f32
-    }
+    (union > 0).then_some(intersection as f32 / union as f32)
 }
 
-/// Compute mean IoU across all classes.
+/// Compute mean IoU across the classes in either mask.
 pub fn mean_iou(
     predicted: &SegmentationMask,
     ground_truth: &SegmentationMask,
     num_classes: usize,
-) -> f32 {
-    let mut sum = 0.0_f32;
-    let mut count = 0;
+) -> Option<f32> {
+    let present: Vec<f32> = (0..num_classes)
+        .filter_map(|class_id| iou(predicted, ground_truth, class_id as u8))
+        .collect();
 
-    for class_id in 0..num_classes {
-        let class_iou = iou(predicted, ground_truth, class_id as u8);
-        sum += class_iou;
-        count += 1;
-    }
-
-    if count == 0 { 0.0 } else { sum / count as f32 }
+    (!present.is_empty()).then(|| present.iter().sum::<f32>() / present.len() as f32)
 }
 
-/// Compute pixel accuracy.
+/// Compute pixel accuracy. Panics when the masks have different shapes.
 pub fn pixel_accuracy(predicted: &SegmentationMask, ground_truth: &SegmentationMask) -> f32 {
     let total = predicted.len();
-    let correct = predicted
-        .iter()
-        .zip(ground_truth.iter())
-        .filter(|(p, g)| p == g)
-        .count();
+    let mut correct = 0u64;
+    Zip::from(predicted).and(ground_truth).for_each(|p, g| {
+        if p == g {
+            correct += 1;
+        }
+    });
     correct as f32 / total as f32
 }
 
@@ -122,14 +121,25 @@ mod tests {
     fn test_iou_perfect() {
         let mask = Array2::from_elem((4, 4), 1u8);
         let gt = Array2::from_elem((4, 4), 1u8);
-        assert!((iou(&mask, &gt, 1) - 1.0).abs() < 1e-5);
+        assert!((iou(&mask, &gt, 1).unwrap() - 1.0).abs() < 1e-5);
     }
 
     #[test]
     fn test_iou_no_overlap() {
         let pred = Array2::from_elem((4, 4), 0u8);
         let gt = Array2::from_elem((4, 4), 1u8);
-        assert!((iou(&pred, &gt, 1) - 0.0).abs() < 1e-5);
+        assert!((iou(&pred, &gt, 1).unwrap() - 0.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn mean_iou_leaves_out_the_classes_in_neither_mask() {
+        let predicted = ndarray::array![[0u8, 0, 1, 1]];
+        let ground_truth = ndarray::array![[0u8, 1, 1, 1]];
+        // class 0 overlaps on 1 of 2 pixels, class 1 on 2 of 3
+        let expected = (1.0 / 2.0 + 2.0 / 3.0) / 2.0;
+        let mean = mean_iou(&predicted, &ground_truth, 10).unwrap();
+        assert!((mean - expected).abs() < 1e-6, "{mean}");
+        assert_eq!(iou(&predicted, &ground_truth, 5), None);
     }
 
     #[test]

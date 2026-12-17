@@ -7,7 +7,7 @@ use geoplumb::{Bbox, Chunk, Crs, Engine, Transform, WindowReq};
 use geoplumb_server::config::Config;
 use geoplumb_server::{LayerGraph, build_layer_graph, parse_time};
 use panoptes_core::confidence;
-use panoptes_core::inference::ThresholdEngine;
+use panoptes_core::inference::{InferenceError, ThresholdEngine};
 use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, TaskType};
 use panoptes_core::tensor::ImageTensor;
 use panoptes_models::catalog;
@@ -121,7 +121,7 @@ fn run_segmentation(
     image: &ImageTensor,
     engine: &str,
     onnx_path: Option<&Path>,
-) -> ImageResult {
+) -> Result<ImageResult, InferenceError> {
     let want_onnx = match engine {
         "threshold" => false,
         "onnx" => true,
@@ -360,7 +360,13 @@ pub fn segment(
     pipeline.window_config = WindowConfig::new(tile_size, tile_size / 4);
     pipeline.min_area = min_area;
 
-    let result = run_segmentation(&pipeline, &image, engine, onnx_path.as_deref());
+    let result = match run_segmentation(&pipeline, &image, engine, onnx_path.as_deref()) {
+        Ok(result) => result,
+        Err(e) => {
+            eprintln!("Segmentation failed: {e}");
+            std::process::exit(1);
+        }
+    };
 
     println!("Processed {} tiles", result.tile_results.len());
     println!("Extracted {} features", result.features.len());
@@ -390,6 +396,24 @@ pub fn segment(
     println!("Output written to: {}", output.display());
 }
 
+fn exit_unless_same_size(
+    first_path: &Path,
+    first: &ImageTensor,
+    second_path: &Path,
+    second: &ImageTensor,
+) {
+    let (_, first_height, first_width) = first.dim();
+    let (_, second_height, second_width) = second.dim();
+    if (first_height, first_width) != (second_height, second_width) {
+        eprintln!(
+            "{} is {first_width}x{first_height} and {} is {second_width}x{second_height}, the images must be the same size",
+            first_path.display(),
+            second_path.display()
+        );
+        std::process::exit(1);
+    }
+}
+
 pub fn change(before: &Path, after: &Path, output: &Path, threshold: f32) {
     let before_img = match load_image(before) {
         Ok(img) => img,
@@ -410,6 +434,7 @@ pub fn change(before: &Path, after: &Path, output: &Path, threshold: f32) {
     println!("Before image: {:?}", before_img.shape());
     println!("After image: {:?}", after_img.shape());
 
+    exit_unless_same_size(before, &before_img, after, &after_img);
     let result = detect_change(&before_img, &after_img, threshold);
     println!("Change ratio: {:.1}%", result.change_ratio * 100.0);
 
@@ -491,26 +516,28 @@ pub fn evaluate(prediction: &Path, ground_truth: &Path, num_classes: usize) {
         }
     };
 
-    // Use first channel as mask
-    let pred_shape = pred_img.shape();
-    let gt_shape = gt_img.shape();
-    let (h, w) = (pred_shape[1], pred_shape[2]);
+    exit_unless_same_size(prediction, &pred_img, ground_truth, &gt_img);
 
+    // Use first channel as mask
+    let (_, h, w) = pred_img.dim();
     let pred_mask = ndarray::Array2::from_shape_fn((h, w), |(y, x)| pred_img[[0, y, x]] as u8);
-    let gt_mask = ndarray::Array2::from_shape_fn((gt_shape[1], gt_shape[2]), |(y, x)| {
-        gt_img[[0, y, x]] as u8
-    });
+    let gt_mask = ndarray::Array2::from_shape_fn((h, w), |(y, x)| gt_img[[0, y, x]] as u8);
 
     let acc = confidence::pixel_accuracy(&pred_mask, &gt_mask);
     let miou = confidence::mean_iou(&pred_mask, &gt_mask, num_classes);
 
     println!("Evaluation Results:");
     println!("  Pixel Accuracy: {:.2}%", acc * 100.0);
-    println!("  Mean IoU: {:.4}", miou);
+    match miou {
+        Some(miou) => println!("  Mean IoU: {miou:.4}"),
+        None => println!("  Mean IoU: none, no class below {num_classes} is in either image"),
+    }
     println!();
 
     for class_id in 0..num_classes {
-        let class_iou = confidence::iou(&pred_mask, &gt_mask, class_id as u8);
-        println!("  Class {} IoU: {:.4}", class_id, class_iou);
+        match confidence::iou(&pred_mask, &gt_mask, class_id as u8) {
+            Some(class_iou) => println!("  Class {class_id} IoU: {class_iou:.4}"),
+            None => println!("  Class {class_id} IoU: none, in neither image"),
+        }
     }
 }

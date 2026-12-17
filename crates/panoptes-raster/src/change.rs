@@ -19,6 +19,7 @@ pub struct ChangeResult {
 /// Both images must have the same dimensions (CHW).
 /// Returns a change mask and magnitude map.
 pub fn detect_change(before: &ImageTensor, after: &ImageTensor, threshold: f32) -> ChangeResult {
+    assert_eq!(before.dim(), after.dim(), "the images differ in size");
     let shape = before.shape();
     let (c, h, w) = (shape[0], shape[1], shape[2]);
 
@@ -89,6 +90,14 @@ mod tests {
         let after = Array3::from_elem((3, 32, 32), 255.0_f32);
         let result = detect_change(&before, &after, 0.5);
         assert!((result.change_ratio - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    #[should_panic(expected = "the images differ in size")]
+    fn a_larger_second_image_is_not_compared_in_part() {
+        let before = Array3::from_elem((3, 32, 32), 0.0_f32);
+        let after = Array3::from_elem((3, 32, 64), 0.0_f32);
+        detect_change(&before, &after, 0.5);
     }
 
     #[test]

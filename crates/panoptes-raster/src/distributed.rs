@@ -5,7 +5,7 @@ use std::sync::Arc;
 use ndarray::Array2;
 use rayon::prelude::*;
 
-use panoptes_core::inference::{InferenceEngine, InferenceResult};
+use panoptes_core::inference::{InferenceEngine, InferenceError, InferenceResult};
 use panoptes_core::model::ModelConfig;
 use panoptes_core::tensor::{ImageTensor, ProbabilityMap, SegmentationMask};
 
@@ -62,7 +62,7 @@ pub fn parallel_inference(
     config: &ModelConfig,
     window_config: &WindowConfig,
     dist_config: &DistributedConfig,
-) -> MergedResult {
+) -> Result<MergedResult, InferenceError> {
     // Configure thread pool if num_workers > 0
     let pool = if dist_config.num_workers > 0 {
         Some(
@@ -85,19 +85,19 @@ pub fn parallel_inference(
             tiles
                 .into_par_iter()
                 .map(|tile| {
-                    let result = engine.predict(&tile.data, config);
-                    (tile, result)
+                    let result = engine.predict(&tile.data, config)?;
+                    Ok((tile, result))
                 })
-                .collect()
-        })
+                .collect::<Result<_, InferenceError>>()
+        })?
     } else {
         tiles
             .into_par_iter()
             .map(|tile| {
-                let result = engine.predict(&tile.data, config);
-                (tile, result)
+                let result = engine.predict(&tile.data, config)?;
+                Ok((tile, result))
             })
-            .collect()
+            .collect::<Result<_, InferenceError>>()?
     };
 
     let tiles_processed = tile_results.len();
@@ -111,11 +111,11 @@ pub fn parallel_inference(
         dist_config.blend_mode,
     );
 
-    MergedResult {
+    Ok(MergedResult {
         mask: merged.0,
         confidence: merged.1,
         tiles_processed,
-    }
+    })
 }
 
 /// Merge per-tile segmentation results into a full-image result.
@@ -235,7 +235,8 @@ mod tests {
         let window_config = WindowConfig::new(64, 16);
         let dist_config = DistributedConfig::default();
 
-        let result = parallel_inference(&image, engine, &config, &window_config, &dist_config);
+        let result =
+            parallel_inference(&image, engine, &config, &window_config, &dist_config).unwrap();
         assert_eq!(result.mask.shape(), &[128, 128]);
         assert_eq!(result.confidence.shape(), &[128, 128]);
         assert!(result.tiles_processed > 0);

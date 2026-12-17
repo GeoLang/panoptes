@@ -33,7 +33,7 @@ panoptes segment --input img.png --output out.geojson --model /path/to/panoptes-
 ```
 
 The file was exported with a fixed 512 x 512 input, so keep `--tile-size` at its default
-of 512. `--model buildings` scales pixels to `[0, 1]` with a 0.5 threshold and ignores
+of 512, any other size fails. `--model buildings` scales pixels to `[0, 1]` with a 0.5 threshold and ignores
 `--confidence` and `--imagenet-normalize`. The path form reads those flags, so leave
 `--imagenet-normalize` off. Either way the build needs `--features onnx` and a local ONNX Runtime >= 1.20. Without a
 model file, `--model buildings` falls back to the threshold heuristic and prints a
@@ -60,7 +60,7 @@ output shapes the file has to have.
 - **Change detection**: pixel differencing between two images, no model involved
 - **Vector output**: one traced outline per connected component, written as GeoJSON with `class_id`, `area_px` and `confidence` properties
 - **Sliding window**: tiled processing, so the model input is bounded whatever the image size. The CLI overlaps tiles by a quarter of `--tile-size` and has no overlap flag
-- **Quality metrics**: IoU, mean IoU and pixel accuracy against a ground-truth mask
+- **Quality metrics**: IoU, mean IoU and pixel accuracy against a ground-truth mask of the same size. A class in neither mask has no IoU and is left out of the mean
 - **No GDAL**: images decode through the Rust `image` crate. Only the `onnx` feature needs a system library, ONNX Runtime
 
 ## Architecture
@@ -195,7 +195,8 @@ rest are dropped. Both classes are written to the GeoJSON, background included, 
   the stitched mask once, so a feature across tiles is one polygon.
 - Every class is polygonized, background (class 0) included.
 - Tiles are whole tiles only. An image smaller than `--tile-size` in either dimension
-  yields no tiles at all, and edge remainders are dropped rather than padded.
+  yields no tiles at all. The last tile of each row and column is aligned to the image
+  edge, so it overlaps its neighbour by more than the others.
 - **`--input` output coordinates are pixel space, not world coordinates.** Nothing reads
   an image file's geotransform, so the GeoJSON carries no CRS and its coordinates are
   image row/column values. Reprojecting them is left to the caller. A

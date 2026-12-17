@@ -34,19 +34,25 @@ impl WindowConfig {
     }
 }
 
-/// Extract tiles from a large image using a sliding window.
+fn tile_origins(image_length: usize, tile_length: usize, stride: usize) -> Vec<usize> {
+    let Some(last) = image_length.checked_sub(tile_length) else {
+        return Vec::new();
+    };
+    let mut origins: Vec<usize> = (0..last).step_by(stride).collect();
+    origins.push(last);
+    origins
+}
+
+/// Extract tiles from a large image using a sliding window. The last tile of each row and
+/// column is aligned to the image edge.
 pub fn extract_tiles(image: &ImageTensor, config: &WindowConfig) -> Vec<Tile> {
     let shape = image.shape();
     let (_, img_h, img_w) = (shape[0], shape[1], shape[2]);
     let mut tiles = Vec::new();
 
-    let stride_y = config.stride_y();
-    let stride_x = config.stride_x();
-
-    let mut y = 0;
-    while y + config.tile_height <= img_h {
-        let mut x = 0;
-        while x + config.tile_width <= img_w {
+    let columns = tile_origins(img_w, config.tile_width, config.stride_x());
+    for y in tile_origins(img_h, config.tile_height, config.stride_y()) {
+        for &x in &columns {
             let tile_data = image
                 .slice(ndarray::s![
                     ..,
@@ -62,10 +68,7 @@ pub fn extract_tiles(image: &ImageTensor, config: &WindowConfig) -> Vec<Tile> {
                 source_width: img_w as u32,
                 source_height: img_h as u32,
             });
-
-            x += stride_x;
         }
-        y += stride_y;
     }
 
     tiles
@@ -73,17 +76,9 @@ pub fn extract_tiles(image: &ImageTensor, config: &WindowConfig) -> Vec<Tile> {
 
 /// Compute number of tiles that will be generated.
 pub fn tile_count(img_width: usize, img_height: usize, config: &WindowConfig) -> usize {
-    let cols = if img_width >= config.tile_width {
-        (img_width - config.tile_width) / config.stride_x() + 1
-    } else {
-        0
-    };
-    let rows = if img_height >= config.tile_height {
-        (img_height - config.tile_height) / config.stride_y() + 1
-    } else {
-        0
-    };
-    rows * cols
+    let columns = tile_origins(img_width, config.tile_width, config.stride_x());
+    let rows = tile_origins(img_height, config.tile_height, config.stride_y());
+    rows.len() * columns.len()
 }
 
 #[cfg(test)]
@@ -111,6 +106,20 @@ mod tests {
         let tiles = extract_tiles(&image, &config);
         // stride = 32, so (128-64)/32 + 1 = 3 per axis = 9 tiles
         assert_eq!(tiles.len(), 9);
+    }
+
+    #[test]
+    fn the_last_tiles_end_at_the_right_and_bottom_edge() {
+        let image = Array3::zeros((1, 700, 1000));
+        let config = WindowConfig::new(512, 128);
+        let tiles = extract_tiles(&image, &config);
+        let origins: Vec<(u32, u32)> = tiles.iter().map(|t| (t.origin_x, t.origin_y)).collect();
+        assert_eq!(
+            origins,
+            vec![(0, 0), (384, 0), (488, 0), (0, 188), (384, 188), (488, 188)]
+        );
+        assert_eq!(tile_count(1000, 700, &config), 6);
+        assert_eq!(tile_count(1000, 511, &config), 0);
     }
 
     #[test]

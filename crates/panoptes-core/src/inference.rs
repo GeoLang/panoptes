@@ -5,6 +5,7 @@
 //! behind the `onnx` feature.
 
 use ndarray::Array2;
+use thiserror::Error;
 
 use crate::model::{ModelConfig, TaskType};
 use crate::tensor::{ImageTensor, ProbabilityMap, SegmentationMask};
@@ -32,10 +33,18 @@ pub enum InferenceResult {
     Classification { class_id: u8, confidence: f32 },
 }
 
+#[derive(Debug, Error)]
+#[error("{0}")]
+pub struct InferenceError(pub String);
+
 /// Trait for model inference backends.
 pub trait InferenceEngine: Send + Sync {
     /// Run inference on a single image tensor (CHW format, [0-255] range).
-    fn predict(&self, input: &ImageTensor, config: &ModelConfig) -> InferenceResult;
+    fn predict(
+        &self,
+        input: &ImageTensor,
+        config: &ModelConfig,
+    ) -> Result<InferenceResult, InferenceError>;
 
     /// Backend name.
     fn name(&self) -> &str;
@@ -63,8 +72,12 @@ impl ThresholdEngine {
 }
 
 impl InferenceEngine for ThresholdEngine {
-    fn predict(&self, input: &ImageTensor, config: &ModelConfig) -> InferenceResult {
-        match config.task {
+    fn predict(
+        &self,
+        input: &ImageTensor,
+        config: &ModelConfig,
+    ) -> Result<InferenceResult, InferenceError> {
+        Ok(match config.task {
             TaskType::Segmentation => {
                 let shape = input.shape();
                 let (c, h, w) = (shape[0], shape[1], shape[2]);
@@ -149,7 +162,7 @@ impl InferenceEngine for ThresholdEngine {
                     },
                 }
             }
-        }
+        })
     }
 
     fn name(&self) -> &str {
@@ -205,7 +218,7 @@ mod tests {
         let mut input = Array3::from_elem((3, 8, 8), 50.0_f32);
         input.slice_mut(ndarray::s![0, .., ..]).fill(200.0);
 
-        let result = engine.predict(&input, &config);
+        let result = engine.predict(&input, &config).unwrap();
         match result {
             InferenceResult::Segmentation { mask, confidence } => {
                 // Most pixels should be class 0 (first channel above threshold)
@@ -224,7 +237,7 @@ mod tests {
 
         // Bright image - should produce detections
         let input = Array3::from_elem((3, 8, 8), 200.0_f32);
-        let result = engine.predict(&input, &config);
+        let result = engine.predict(&input, &config).unwrap();
         match result {
             InferenceResult::Detection { detections } => {
                 assert!(!detections.is_empty());

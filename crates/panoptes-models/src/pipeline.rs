@@ -1,13 +1,13 @@
 //! Processing pipeline — orchestrate end-to-end inference workflows.
 
 use ndarray::Array2;
-use panoptes_core::inference::{InferenceEngine, InferenceResult};
+use panoptes_core::inference::{InferenceEngine, InferenceError, InferenceResult};
 use panoptes_core::model::ModelConfig;
 use panoptes_core::tensor::{ImageTensor, ProbabilityMap, SegmentationMask};
 use panoptes_raster::window::{WindowConfig, extract_tiles};
 use panoptes_vector::polygonize::{VectorFeature, polygonize_all};
 
-// pixels no whole tile covers get a value no class id takes
+// pixels no tile mask covers get a value no class id takes
 const UNCOVERED: u8 = u8::MAX;
 
 /// A complete inference pipeline.
@@ -50,20 +50,23 @@ impl Pipeline {
     }
 
     /// Process an image through the pipeline using the given engine.
-    pub fn process(&self, image: &ImageTensor, engine: &dyn InferenceEngine) -> ImageResult {
+    pub fn process(
+        &self,
+        image: &ImageTensor,
+        engine: &dyn InferenceEngine,
+    ) -> Result<ImageResult, InferenceError> {
         let tiles = extract_tiles(image, &self.window_config);
 
         let tile_results: Vec<TileResult> = tiles
             .iter()
             .map(|tile| {
-                let result = engine.predict(&tile.data, &self.config);
-                TileResult {
+                Ok(TileResult {
                     origin_x: tile.origin_x,
                     origin_y: tile.origin_y,
-                    inference: result,
-                }
+                    inference: engine.predict(&tile.data, &self.config)?,
+                })
             })
-            .collect();
+            .collect::<Result<_, InferenceError>>()?;
 
         let shape = image.shape();
         let (mask, confidence) = stitch_tiles(&tile_results, shape[1], shape[2]);
@@ -79,10 +82,10 @@ impl Pipeline {
             .expect("whole tiles make a nonempty mask")
         };
 
-        ImageResult {
+        Ok(ImageResult {
             tile_results,
             features,
-        }
+        })
     }
 }
 
@@ -151,8 +154,51 @@ mod tests {
 
         // Create an image large enough for at least one tile
         let image = Array3::from_elem((3, 512, 512), 200.0_f32);
-        let result = pipeline.process(&image, &engine);
+        let result = pipeline.process(&image, &engine).unwrap();
         assert!(!result.tile_results.is_empty());
+    }
+
+    struct FailingEngine;
+
+    impl InferenceEngine for FailingEngine {
+        fn predict(
+            &self,
+            _input: &ImageTensor,
+            _config: &ModelConfig,
+        ) -> Result<InferenceResult, InferenceError> {
+            Err(InferenceError("the model takes 512 x 512".to_string()))
+        }
+
+        fn name(&self) -> &str {
+            "failing"
+        }
+    }
+
+    #[test]
+    fn a_failed_tile_fails_the_image() {
+        let pipeline = Pipeline::new(building_segmentation());
+        let image = Array3::from_elem((3, 512, 512), 200.0_f32);
+        let error = pipeline.process(&image, &FailingEngine).err().unwrap();
+        assert_eq!(error.to_string(), "the model takes 512 x 512");
+    }
+
+    #[test]
+    fn a_feature_in_the_bottom_right_corner_is_found() {
+        let mut pipeline = Pipeline::new(building_segmentation());
+        pipeline.window_config = WindowConfig::new(256, 64);
+        let mut image = Array3::from_elem((3, 600, 600), 10.0_f32);
+        for row in 500..600 {
+            for column in 500..600 {
+                image[[1, row, column]] = 250.0;
+            }
+        }
+
+        let engine = ThresholdEngine::new(vec![128.0]);
+        let result = pipeline.process(&image, &engine).unwrap();
+
+        let squares: Vec<_> = result.features.iter().filter(|f| f.class_id == 1).collect();
+        assert_eq!(squares.len(), 1);
+        assert_eq!(squares[0].area_px, 10_000.0);
     }
 
     #[test]
@@ -167,7 +213,7 @@ mod tests {
             }
         }
 
-        let result = pipeline.process(&image, &engine);
+        let result = pipeline.process(&image, &engine).unwrap();
 
         let squares: Vec<_> = result.features.iter().filter(|f| f.class_id == 1).collect();
         assert_eq!(squares.len(), 1, "one square, not one per overlapping tile");
