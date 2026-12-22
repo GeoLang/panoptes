@@ -7,7 +7,7 @@ use crate::polygonize::VectorFeature;
 
 /// Simplify a polygon using the Ramer-Douglas-Peucker algorithm.
 pub fn simplify_polygon(polygon: &Polygon<f64>, tolerance: f64) -> Polygon<f64> {
-    polygon.simplify(&tolerance)
+    polygon.simplify(tolerance)
 }
 
 /// Simplify all features in a collection.

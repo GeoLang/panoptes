@@ -1,6 +1,6 @@
 //! GeoJSON input/output for vector features.
 
-use geojson::{Feature, FeatureCollection, GeoJson, Geometry, Value};
+use geojson::{Feature, FeatureCollection, GeoJson, Geometry};
 use serde_json::json;
 
 use crate::polygonize::VectorFeature;
@@ -10,18 +10,11 @@ pub fn features_to_geojson(features: &[VectorFeature]) -> GeoJson {
     let geojson_features: Vec<Feature> = features
         .iter()
         .map(|f| {
-            let coords: Vec<Vec<Vec<f64>>> = vec![
-                f.geometry
-                    .exterior()
-                    .0
-                    .iter()
-                    .map(|c| vec![c.x, c.y])
-                    .collect(),
-            ];
+            let exterior = f.geometry.exterior().0.iter().map(|c| [c.x, c.y]);
 
             Feature {
                 bbox: None,
-                geometry: Some(Geometry::new(Value::Polygon(coords))),
+                geometry: Some(Geometry::new_polygon([exterior])),
                 id: None,
                 properties: Some(serde_json::Map::from_iter([
                     ("class_id".to_string(), json!(f.class_id)),
