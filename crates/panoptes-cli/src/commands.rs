@@ -270,7 +270,7 @@ fn pull_layer_image(request: &LayerRequest, channels: usize) -> Result<Georefere
     let mut tensor = ImageTensor::zeros((channels, height, width));
     let mut nodata = vec![false; height * width];
     for (channel, band) in raster.bands.bands().iter().enumerate() {
-        let band = band.to_raster();
+        let band = band.to_raster().map_err(|e| e.to_string())?;
         for (index, &value) in band.data().iter().enumerate() {
             if band.is_nodata(value) {
                 nodata[index] = true;

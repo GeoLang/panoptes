@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- projicio-core is 0.7.0 and geoplumb is locked to 0d0d3fc, which uses the same version, so
+- projicio-core is 0.10.0 and geoplumb is locked to 0554a10, which uses the same version, so
   a grid registered with projicio applies to both. The binary had two versions of projicio
 
 ## [Unreleased] - 2026-12-12
