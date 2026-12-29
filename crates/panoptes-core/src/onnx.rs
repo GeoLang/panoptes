@@ -13,10 +13,10 @@ use ort::value::Tensor;
 use thiserror::Error;
 
 use crate::inference::{Detection, InferenceEngine, InferenceError, InferenceResult};
-use crate::model::{ModelConfig, TaskType};
+use crate::model::{ModelConfig, PixelScaling, TaskType};
 use crate::tensor::{
-    ImageTensor, ProbabilityMap, argmax_mask, confidence_map, imagenet_normalize, sigmoid,
-    softmax_chw,
+    ImageTensor, ProbabilityMap, argmax_mask, confidence_map, normalize, sigmoid, softmax_chw,
+    standardize,
 };
 
 /// Errors from ONNX inference.
@@ -118,10 +118,12 @@ impl OnnxEngine {
         let (c, h, w) = (shape[0], shape[1], shape[2]);
 
         // preprocess into a normalized NCHW float buffer
-        let normalized = if self.config.input.imagenet_normalize {
-            imagenet_normalize(input)
-        } else {
-            input / 255.0
+        let normalized = match self.config.input.scaling {
+            PixelScaling::ZeroToOne => normalize(input),
+            PixelScaling::Standardized {
+                mean,
+                standard_deviation,
+            } => standardize(input, mean, standard_deviation),
         };
         let data: Vec<f32> = normalized.iter().copied().collect();
         let input_tensor = Tensor::from_array((vec![1i64, c as i64, h as i64, w as i64], data))?;
@@ -173,6 +175,20 @@ impl OnnxEngine {
         });
         let probs = softmax_chw(&logits);
         let mask = argmax_mask(&probs);
+        if let Some(foreground) = self.config.foreground_channel {
+            if foreground >= channels {
+                return Err(OnnxError::OutputShape(format!("{out_shape:?}")));
+            }
+            let mask = mask.mapv(|class| u8::from(usize::from(class) == foreground));
+            let confidence = ProbabilityMap::from_shape_fn((out_h, out_w), |(y, x)| {
+                let probability = probs[[foreground, y, x]];
+                match mask[[y, x]] {
+                    1 => probability,
+                    _ => 1.0 - probability,
+                }
+            });
+            return Ok(InferenceResult::Segmentation { mask, confidence });
+        }
         let confidence = confidence_map(&probs);
 
         Ok(InferenceResult::Segmentation { mask, confidence })

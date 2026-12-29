@@ -8,7 +8,12 @@ All notable changes to this project will be documented in this file.
 
 - building segmentation weights v2, published as the `panoptes-buildings-v2.onnx` asset of
   the `weights-buildings-v2` release: IGN's FLAIR-INC U-Net with a resnet-34 encoder,
-  exported by `scripts/export_buildings_v2_onnx.py`. `--model buildings` still uses v1
+  exported by `scripts/export_buildings_v2_onnx.py`
+
+### Changed
+
+- `--model buildings` runs v2 and needs photos with pixels of 0.2 m. v1 runs by its file path
+  and is still better in New Zealand
 
 ## [Unreleased] - 2026-12-17
 

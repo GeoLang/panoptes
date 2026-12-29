@@ -215,8 +215,9 @@ mod tests {
                 width: 64,
                 height: 64,
                 channels: 3,
-                imagenet_normalize: false,
+                scaling: panoptes_core::model::PixelScaling::ZeroToOne,
             },
+            foreground_channel: None,
             classes: vec![
                 panoptes_core::model::ClassDef {
                     id: 0,

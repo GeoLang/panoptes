@@ -15,6 +15,22 @@ pub enum TaskType {
     ChangeDetection,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum PixelScaling {
+    ZeroToOne,
+    Standardized {
+        mean: [f32; 3],
+        standard_deviation: [f32; 3],
+    },
+}
+
+impl PixelScaling {
+    pub const IMAGENET: PixelScaling = PixelScaling::Standardized {
+        mean: [0.485 * 255.0, 0.456 * 255.0, 0.406 * 255.0],
+        standard_deviation: [0.229 * 255.0, 0.224 * 255.0, 0.225 * 255.0],
+    };
+}
+
 /// Model input specification.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InputSpec {
@@ -24,8 +40,7 @@ pub struct InputSpec {
     pub height: usize,
     /// Expected width in pixels.
     pub width: usize,
-    /// Whether to apply ImageNet normalization.
-    pub imagenet_normalize: bool,
+    pub scaling: PixelScaling,
 }
 
 /// A class definition.
@@ -43,6 +58,8 @@ pub struct ModelConfig {
     pub version: String,
     pub task: TaskType,
     pub input: InputSpec,
+    // the output channel that becomes class 1, all others become class 0
+    pub foreground_channel: Option<usize>,
     pub classes: Vec<ClassDef>,
     /// Minimum confidence threshold for predictions.
     pub confidence_threshold: f32,
@@ -77,8 +94,9 @@ mod tests {
                 channels: 3,
                 height: 256,
                 width: 256,
-                imagenet_normalize: true,
+                scaling: PixelScaling::IMAGENET,
             },
+            foreground_channel: None,
             classes: vec![
                 ClassDef {
                     id: 0,

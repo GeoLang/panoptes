@@ -12,7 +12,7 @@
 
 use ndarray::Array3;
 use panoptes_core::inference::{InferenceResult, ThresholdEngine};
-use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, TaskType};
+use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, PixelScaling, TaskType};
 use panoptes_core::onnx::OnnxEngine;
 use panoptes_models::pipeline::Pipeline;
 use panoptes_raster::window::WindowConfig;
@@ -113,8 +113,9 @@ fn seg_config(size: usize) -> ModelConfig {
             channels: 3,
             height: size,
             width: size,
-            imagenet_normalize: false,
+            scaling: PixelScaling::ZeroToOne,
         },
+        foreground_channel: None,
         classes: vec![
             ClassDef {
                 id: 0,
@@ -180,6 +181,45 @@ fn a_tile_size_the_model_does_not_take_fails() {
         .err()
         .expect("an 8 x 8 tile is not a 16 x 16 input");
     assert!(error.to_string().contains("16"), "{error}");
+}
+
+#[test]
+fn the_foreground_channel_becomes_class_1_and_pixels_are_standardized() {
+    let size = 16;
+    let model_file = sigmoid_model_file(None);
+    // channel 0 is the highest inside the blob only once each channel has its mean subtracted
+    let mut image = Array3::zeros((3, size, size));
+    for (channel, inside, outside) in [(0, 60.0, 20.0), (1, 200.0, 200.0), (2, 100.0, 100.0)] {
+        for y in 0..size {
+            for x in 0..size {
+                let is_inside = (4..12).contains(&y) && (4..12).contains(&x);
+                image[[channel, y, x]] = if is_inside { inside } else { outside };
+            }
+        }
+    }
+    let config = ModelConfig {
+        input: InputSpec {
+            scaling: PixelScaling::Standardized {
+                mean: [40.0, 200.0, 100.0],
+                standard_deviation: [10.0, 10.0, 10.0],
+            },
+            ..seg_config(size).input
+        },
+        foreground_channel: Some(0),
+        ..seg_config(size)
+    };
+    let engine = OnnxEngine::load(model_file.path(), config.clone()).expect("load onnx model");
+    let result = Pipeline::new(config).process(&image, &engine).unwrap();
+
+    let blobs: Vec<_> = result.features.iter().filter(|f| f.class_id == 1).collect();
+    assert_eq!(blobs.len(), 1);
+    assert_eq!(blobs[0].area_px, 64.0);
+    // sigmoid(2), 0.5 and 0.5 through the softmax
+    assert!(
+        (blobs[0].confidence - 0.422).abs() < 1e-3,
+        "{}",
+        blobs[0].confidence
+    );
 }
 
 #[test]

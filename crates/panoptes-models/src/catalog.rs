@@ -1,24 +1,31 @@
 //! Model catalog — pre-defined model configurations for common tasks.
 //!
-//! Only [`building_segmentation`] has published weights: `panoptes-buildings-v1.onnx`,
+//! Only [`building_segmentation`] has published weights: `panoptes-buildings-v2.onnx`,
 //! a release asset that has to be downloaded into the working directory. Every other
 //! entry is metadata only, with a `model_path` of `None`, so to run those tasks pass
 //! your own ONNX segmentation model with the CLI `--model path/to.onnx`.
 
-use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, TaskType};
+use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, PixelScaling, TaskType};
+
+// IGN's statistics of the photos FLAIR-INC was trained on, for pixels from 0 to 255
+const FLAIR_SCALING: PixelScaling = PixelScaling::Standardized {
+    mean: [105.08, 110.87, 101.82],
+    standard_deviation: [52.17, 45.38, 44.0],
+};
 
 /// Create a building segmentation model configuration.
 pub fn building_segmentation() -> ModelConfig {
     ModelConfig {
-        name: "panoptes-buildings-v1".to_string(),
-        version: "1.0.0".to_string(),
+        name: "panoptes-buildings-v2".to_string(),
+        version: "2.0.0".to_string(),
         task: TaskType::Segmentation,
         input: InputSpec {
             width: 512,
             height: 512,
             channels: 3,
-            imagenet_normalize: false,
+            scaling: FLAIR_SCALING,
         },
+        foreground_channel: Some(0),
         classes: vec![
             ClassDef {
                 id: 0,
@@ -32,7 +39,7 @@ pub fn building_segmentation() -> ModelConfig {
             },
         ],
         confidence_threshold: 0.5,
-        model_path: Some("panoptes-buildings-v1.onnx".to_string()),
+        model_path: Some("panoptes-buildings-v2.onnx".to_string()),
     }
 }
 
@@ -46,8 +53,9 @@ pub fn road_segmentation() -> ModelConfig {
             width: 512,
             height: 512,
             channels: 3,
-            imagenet_normalize: true,
+            scaling: PixelScaling::IMAGENET,
         },
+        foreground_channel: None,
         classes: vec![
             ClassDef {
                 id: 0,
@@ -75,8 +83,9 @@ pub fn land_cover_classification() -> ModelConfig {
             width: 256,
             height: 256,
             channels: 3,
-            imagenet_normalize: true,
+            scaling: PixelScaling::IMAGENET,
         },
+        foreground_channel: None,
         classes: vec![
             ClassDef {
                 id: 0,
@@ -119,8 +128,9 @@ pub fn vegetation_detection() -> ModelConfig {
             width: 512,
             height: 512,
             channels: 3,
-            imagenet_normalize: true,
+            scaling: PixelScaling::IMAGENET,
         },
+        foreground_channel: None,
         classes: vec![
             ClassDef {
                 id: 0,
@@ -158,8 +168,9 @@ pub fn change_detection() -> ModelConfig {
             width: 256,
             height: 256,
             channels: 6, // 2x RGB
-            imagenet_normalize: true,
+            scaling: PixelScaling::IMAGENET,
         },
+        foreground_channel: None,
         classes: vec![
             ClassDef {
                 id: 0,
@@ -196,7 +207,7 @@ mod tests {
     fn test_list_models() {
         let models = list_models();
         assert_eq!(models.len(), 5);
-        assert_eq!(models[0].name, "panoptes-buildings-v1");
+        assert_eq!(models[0].name, "panoptes-buildings-v2");
     }
 
     #[test]
@@ -207,9 +218,10 @@ mod tests {
         assert!(matches!(config.task, TaskType::Segmentation));
         assert_eq!(
             config.model_path.as_deref(),
-            Some("panoptes-buildings-v1.onnx")
+            Some("panoptes-buildings-v2.onnx")
         );
-        assert!(!config.input.imagenet_normalize);
+        assert_eq!(config.input.scaling, FLAIR_SCALING);
+        assert_eq!(config.foreground_channel, Some(0));
     }
 
     #[test]

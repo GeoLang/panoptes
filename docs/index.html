@@ -33,7 +33,7 @@
             <a class="btn" href="./api/">API docs</a>
         </div>
         <div class="notice">
-            <p><strong>Experimental.</strong> Download the <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">building model weights</a> to your working directory.</p>
+            <p><strong>Experimental.</strong> Download the <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2">building model weights</a> to your working directory.</p>
             <p>For roads, land cover, or vegetation, supply your own ONNX model with <code>--model</code>. Change detection runs without a model.</p>
         </div>
         <div class="stats">
@@ -143,8 +143,8 @@
 <section id="models">
 <div class="container">
 <h2>Catalog Models</h2>
-<p>Building weights are published as the <code>panoptes-buildings-v1.onnx</code> asset of the
-<a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">weights-buildings-v1 release</a>,
+<p>Building weights are published as the <code>panoptes-buildings-v2.onnx</code> asset of the
+<a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2">weights-buildings-v2 release</a>,
 downloaded into the working directory.</p>
 <ul>
 <li><code>--model roads</code>, <code>--model vegetation</code>, and <code>--model landcover</code> use the threshold heuristic. Their catalog entries define input size, classes, and thresholds.</li>
@@ -156,7 +156,7 @@ downloaded into the working directory.</p>
 <tr><th>Model</th><th>Task</th><th>Classes</th><th>Status</th></tr>
 </thead>
 <tbody>
-<tr><td><code>panoptes-buildings-v1</code></td><td>Segmentation</td><td>background, building</td><td>published</td></tr>
+<tr><td><code>panoptes-buildings-v2</code></td><td>Segmentation</td><td>background, building</td><td>published</td></tr>
 <tr><td><code>panoptes-roads-v1</code></td><td>Segmentation</td><td>background, road</td><td>planned</td></tr>
 <tr><td><code>panoptes-landcover-v1</code></td><td>Segmentation</td><td>water, vegetation, bare_soil, built_up, agriculture</td><td>planned</td></tr>
 <tr><td><code>panoptes-vegetation-v1</code></td><td>Segmentation</td><td>non_vegetation, trees, shrubs, grass</td><td>planned</td></tr>
@@ -187,7 +187,7 @@ downloaded into the working directory.</p>
 <section id="quickstart">
 <div class="container">
 <h2>Quick Start</h2>
-<p>For building segmentation, install with <code>--features onnx</code>, make ONNX Runtime available, and download <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1">the building weights</a> into the working directory. Supply an aerial image with buildings visible in it.</p>
+<p>For building segmentation, install with <code>--features onnx</code>, make ONNX Runtime available, and download <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2">the building weights</a> into the working directory. Supply an aerial image with buildings visible in it.</p>
 <pre><code>cargo install --path crates/panoptes-cli --features onnx
 panoptes segment --input aerial.png --output buildings.geojson --model buildings
 

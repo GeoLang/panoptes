@@ -173,7 +173,7 @@ impl InferenceEngine for ThresholdEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{ClassDef, InputSpec};
+    use crate::model::{ClassDef, InputSpec, PixelScaling};
     use ndarray::Array3;
 
     fn test_config() -> ModelConfig {
@@ -185,8 +185,9 @@ mod tests {
                 channels: 3,
                 height: 8,
                 width: 8,
-                imagenet_normalize: false,
+                scaling: PixelScaling::ZeroToOne,
             },
+            foreground_channel: None,
             classes: vec![
                 ClassDef {
                     id: 0,

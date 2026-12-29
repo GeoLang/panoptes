@@ -16,7 +16,7 @@ cargo install --path crates/panoptes-cli --features onnx
 ```
 
 With [ONNX Runtime available](docs/reference.md#inference),
-download [the building weights](https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1)
+download [the building weights](https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2)
 into your working directory and run:
 
 ```sh

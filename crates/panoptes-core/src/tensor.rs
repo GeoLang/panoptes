@@ -19,16 +19,16 @@ pub fn normalize(tensor: &ImageTensor) -> ImageTensor {
     tensor / 255.0
 }
 
-/// Apply ImageNet-style normalization (mean subtraction + std division).
-pub fn imagenet_normalize(tensor: &ImageTensor) -> ImageTensor {
-    let mean = [0.485_f32, 0.456, 0.406];
-    let std = [0.229_f32, 0.224, 0.225];
-
+pub fn standardize(
+    tensor: &ImageTensor,
+    mean: [f32; 3],
+    standard_deviation: [f32; 3],
+) -> ImageTensor {
     let mut result = tensor.clone();
     for c in 0..3.min(tensor.shape()[0]) {
         result
             .slice_mut(ndarray::s![c, .., ..])
-            .mapv_inplace(|v| (v / 255.0 - mean[c]) / std[c]);
+            .mapv_inplace(|v| (v - mean[c]) / standard_deviation[c]);
     }
     result
 }

@@ -8,7 +8,7 @@ use geoplumb_server::config::Config;
 use geoplumb_server::{LayerGraph, build_layer_graph, parse_time};
 use panoptes_core::confidence;
 use panoptes_core::inference::{InferenceError, ThresholdEngine};
-use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, TaskType};
+use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, PixelScaling, TaskType};
 use panoptes_core::tensor::ImageTensor;
 use panoptes_models::catalog;
 use panoptes_models::pipeline::{ImageResult, Pipeline};
@@ -22,7 +22,7 @@ use panoptes_vector::polygonize::{VectorFeature, polygonize_class};
 const README_MODEL_SECTION: &str = "https://github.com/GeoLang/panoptes#model-weights";
 
 const BUILDINGS_WEIGHTS_RELEASE: &str =
-    "https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v1";
+    "https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2";
 
 /// Map a catalog model name to its configuration.
 fn catalog_config(model: &str) -> Option<ModelConfig> {
@@ -50,8 +50,12 @@ fn generic_onnx_config(
             channels: 3,
             height: tile_size,
             width: tile_size,
-            imagenet_normalize,
+            scaling: match imagenet_normalize {
+                true => PixelScaling::IMAGENET,
+                false => PixelScaling::ZeroToOne,
+            },
         },
+        foreground_channel: None,
         classes: vec![
             ClassDef {
                 id: 0,

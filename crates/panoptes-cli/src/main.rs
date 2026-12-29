@@ -80,7 +80,7 @@ pub enum Commands {
         /// Output GeoJSON path.
         #[arg(short, long)]
         output: PathBuf,
-        /// Path to a .onnx model, or a catalog name (buildings, roads, vegetation, landcover). Only buildings has weights, and only once panoptes-buildings-v1.onnx is in the working directory; the rest fall back to the threshold heuristic.
+        /// Path to a .onnx model, or a catalog name (buildings, roads, vegetation, landcover). Only buildings has weights, and only once panoptes-buildings-v2.onnx is in the working directory; the rest fall back to the threshold heuristic.
         #[arg(short, long, default_value = "buildings")]
         model: String,
         /// Inference engine: auto (onnx if a model file is available, else threshold), onnx, threshold.
