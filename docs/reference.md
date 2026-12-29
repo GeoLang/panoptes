@@ -44,6 +44,32 @@ set. That is their number, not ours. The training imagery is 0.3 m aerial, so on
 lower-resolution imagery (1 m NAIP, say) it still finds large buildings but misses more
 small houses.
 
+### Buildings v2
+
+`panoptes-buildings-v2.onnx` (98 MB) is attached to the
+[`weights-buildings-v2` release](https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2).
+panoptes cannot run it: `--model buildings` stays on v1, and v2 has other pixel scaling and
+building as class 0, not 1. It is a U-Net with a ResNet-34 encoder, exported from IGN's
+[`IGNF/FLAIR-INC_rgb_12cl_resnet34-unet`](https://huggingface.co/IGNF/FLAIR-INC_rgb_12cl_resnet34-unet),
+last changed 2024-08-09, Etalab 2.0. The licence of the ImageNet weights IGN started from is
+not confirmed.
+
+- input: 1 x 3 x 512 x 512 RGB at 0.2 m, values 0 to 255, minus the mean
+  105.08, 110.87, 101.82, divided by the standard deviation 52.17, 45.38, 44.0
+- output: 1 x 12 x 512 x 512 logits, the highest is the class, class 0 is building
+
+`scripts/export_buildings_v2_onnx.py <weights.pth> <output.onnx>` rebuilds the file and needs
+`torch`, `segmentation_models_pytorch` and `onnxruntime`.
+
+Buildings of 10 m2 and more found at IoU 0.5, each model at the cell size it was made for:
+
+| Places | v2 | v1 |
+|---|---|---|
+| Chur, Grindelwald, Gouda, Staphorst | 2,057 of 3,839 (54 %) | 823 of 3,839 (21 %) |
+| Stoke and Longlands, New Zealand | 1,304 of 2,200 (59 %) | 1,906 of 2,200 (87 %) |
+
+v2 joins neighbouring houses, and 81 % of its results under 50 m2 were false.
+
 Roads, landcover, vegetation and change have no weights, published or planned. `--model`
 takes four catalog names, `buildings`, `roads`, `vegetation` and `landcover`, so naming
 one of the last three runs a threshold heuristic instead: a smoke test for the tiling,
