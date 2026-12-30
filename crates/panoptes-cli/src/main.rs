@@ -2,7 +2,7 @@
 //!
 //! Command-line interface for AI feature extraction from geospatial imagery.
 
-use clap::{ArgGroup, Parser, Subcommand};
+use clap::{ArgGroup, Args, Parser, Subcommand};
 use geoplumb::Bbox;
 use std::path::PathBuf;
 
@@ -21,84 +21,87 @@ pub struct Cli {
     pub command: Commands,
 }
 
+#[derive(Args)]
+#[command(group(
+    ArgGroup::new("image_source")
+        .required(true)
+        .multiple(false)
+        .args(["input", "layer_file"])
+))]
+pub struct SegmentArguments {
+    /// Input image path.
+    #[arg(short, long)]
+    input: Option<PathBuf>,
+    #[arg(
+        long,
+        requires = "layer",
+        requires = "bbox",
+        requires = "resolution",
+        help = "geoplumb-server layer file to read the image from, in place of --input"
+    )]
+    layer_file: Option<PathBuf>,
+    #[arg(
+        long,
+        requires = "layer_file",
+        help = "Name of the layer in --layer-file"
+    )]
+    layer: Option<String>,
+    #[arg(
+        long,
+        requires = "layer_file",
+        allow_hyphen_values = true,
+        value_parser = parse_bbox,
+        value_name = "MIN_X,MIN_Y,MAX_X,MAX_Y",
+        help = "Window to pull from the layer, in --crs units"
+    )]
+    bbox: Option<Bbox>,
+    #[arg(
+        long,
+        default_value = "3857",
+        help = "EPSG code of the grid the window is pulled on"
+    )]
+    crs: u32,
+    #[arg(
+        long,
+        requires = "layer_file",
+        value_parser = parse_resolution,
+        help = "Pixel size in --crs units, near the resolution the model was trained at"
+    )]
+    resolution: Option<f64>,
+    #[arg(
+        long,
+        requires = "layer_file",
+        value_name = "START/END",
+        help = "RFC 3339 interval for a time-varying layer, the layer's own when absent"
+    )]
+    time: Option<String>,
+    /// Output GeoJSON path.
+    #[arg(short, long)]
+    output: PathBuf,
+    /// Path to a .onnx model, or a catalog name (buildings, roads, vegetation, landcover). Only buildings has weights, and only once panoptes-buildings-v2.onnx is in the working directory; the rest fall back to the threshold heuristic.
+    #[arg(short, long, default_value = "buildings")]
+    model: String,
+    /// Inference engine: auto (onnx if a model file is available, else threshold), onnx, threshold.
+    #[arg(short, long, default_value = "auto")]
+    engine: String,
+    /// Tile size in pixels.
+    #[arg(long, default_value = "512")]
+    tile_size: usize,
+    /// Minimum feature area in pixels.
+    #[arg(long, default_value = "10")]
+    min_area: f64,
+    /// Confidence threshold for a user ONNX model's foreground class.
+    #[arg(long, default_value = "0.5")]
+    confidence: f32,
+    /// Apply ImageNet normalization for a user ONNX model (else scale to \[0,1\]).
+    #[arg(long)]
+    imagenet_normalize: bool,
+}
+
 #[derive(Subcommand)]
 pub enum Commands {
     /// Segment an image with the downloaded buildings weights or an ONNX model you supply.
-    #[command(group(
-        ArgGroup::new("image_source")
-            .required(true)
-            .multiple(false)
-            .args(["input", "layer_file"])
-    ))]
-    Segment {
-        /// Input image path.
-        #[arg(short, long)]
-        input: Option<PathBuf>,
-        #[arg(
-            long,
-            requires = "layer",
-            requires = "bbox",
-            requires = "resolution",
-            help = "geoplumb-server layer file to read the image from, in place of --input"
-        )]
-        layer_file: Option<PathBuf>,
-        #[arg(
-            long,
-            requires = "layer_file",
-            help = "Name of the layer in --layer-file"
-        )]
-        layer: Option<String>,
-        #[arg(
-            long,
-            requires = "layer_file",
-            allow_hyphen_values = true,
-            value_parser = parse_bbox,
-            value_name = "MIN_X,MIN_Y,MAX_X,MAX_Y",
-            help = "Window to pull from the layer, in --crs units"
-        )]
-        bbox: Option<Bbox>,
-        #[arg(
-            long,
-            default_value = "3857",
-            help = "EPSG code of the grid the window is pulled on"
-        )]
-        crs: u32,
-        #[arg(
-            long,
-            requires = "layer_file",
-            value_parser = parse_resolution,
-            help = "Pixel size in --crs units, near the resolution the model was trained at"
-        )]
-        resolution: Option<f64>,
-        #[arg(
-            long,
-            requires = "layer_file",
-            value_name = "START/END",
-            help = "RFC 3339 interval for a time-varying layer, the layer's own when absent"
-        )]
-        time: Option<String>,
-        /// Output GeoJSON path.
-        #[arg(short, long)]
-        output: PathBuf,
-        /// Path to a .onnx model, or a catalog name (buildings, roads, vegetation, landcover). Only buildings has weights, and only once panoptes-buildings-v2.onnx is in the working directory; the rest fall back to the threshold heuristic.
-        #[arg(short, long, default_value = "buildings")]
-        model: String,
-        /// Inference engine: auto (onnx if a model file is available, else threshold), onnx, threshold.
-        #[arg(short, long, default_value = "auto")]
-        engine: String,
-        /// Tile size in pixels.
-        #[arg(long, default_value = "512")]
-        tile_size: usize,
-        /// Minimum feature area in pixels.
-        #[arg(long, default_value = "10")]
-        min_area: f64,
-        /// Confidence threshold for a user ONNX model's foreground class.
-        #[arg(long, default_value = "0.5")]
-        confidence: f32,
-        /// Apply ImageNet normalization for a user ONNX model (else scale to \[0,1\]).
-        #[arg(long)]
-        imagenet_normalize: bool,
-    },
+    Segment(Box<SegmentArguments>),
     /// List available models.
     Models,
     /// Evaluate predictions against ground truth.
@@ -119,22 +122,23 @@ fn main() {
     let cli = Cli::parse();
 
     match cli.command {
-        Commands::Segment {
-            input,
-            layer_file,
-            layer,
-            bbox,
-            crs,
-            resolution,
-            time,
-            output,
-            model,
-            engine,
-            tile_size,
-            min_area,
-            confidence,
-            imagenet_normalize,
-        } => {
+        Commands::Segment(arguments) => {
+            let SegmentArguments {
+                input,
+                layer_file,
+                layer,
+                bbox,
+                crs,
+                resolution,
+                time,
+                output,
+                model,
+                engine,
+                tile_size,
+                min_area,
+                confidence,
+                imagenet_normalize,
+            } = *arguments;
             let source = match (input, layer_file) {
                 (Some(input), None) => ImageSource::File(input),
                 (None, Some(layer_file)) => ImageSource::Layer(LayerRequest {
