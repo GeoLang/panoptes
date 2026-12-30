@@ -15,6 +15,11 @@ All notable changes to this project will be documented in this file.
 - `--model buildings` runs v2 and needs photos with pixels of 0.2 m. v1 runs by its file path
   and is still better in New Zealand
 
+### Removed
+
+- 2026-12-30: the `satellite`, `explain`, `distributed`, `pyramid` and `cog` modules and
+  `band_change_stats`, which nothing called.
+
 ## [Unreleased] - 2026-12-17
 
 ### Fixed

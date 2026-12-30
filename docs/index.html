@@ -59,23 +59,12 @@
 </ul>
 </div>
 <div class="card">
-<h3>Satellite Preprocessing</h3>
-<ul>
-<li>DN to top-of-atmosphere reflectance</li>
-<li>DOS1 atmospheric correction</li>
-<li>Brovey pan-sharpening</li>
-<li>NDVI, NDWI, EVI, NBR, SAVI indices</li>
-<li>Band compositing</li>
-<li>Library only, and the CLI cannot reach it. Nothing constructs a <code>SatelliteImage</code>, and the file reader converts every image to 3-channel 8-bit RGB, so no NIR or SWIR band can enter. The <code>Sensor</code> enum carries no calibration coefficients</li>
-</ul>
-</div>
-<div class="card">
 <h3>Change Detection</h3>
 <ul>
 <li>Compares a before and an after image</li>
 <li>Pixel differencing, no model</li>
 <li>Change magnitude scoring</li>
-<li>Single scale, no pyramid</li>
+<li>Single scale</li>
 <li>GeoJSON change polygons</li>
 </ul>
 </div>
@@ -113,27 +102,6 @@
 <ul>
 <li><code>panoptes segment --layer-file</code> reads local or HTTP COGs through Geoplumb and writes polygons in EPSG:4326</li>
 <li>Pass a bounding box and pixel resolution to read the window you want</li>
-<li>The standalone Rust COG parser returns raw tile bytes from local files</li>
-</ul>
-</div>
-<div class="card">
-<h3>Parallel Processing</h3>
-<ul>
-<li>Tile-parallel inference via rayon</li>
-<li>Result aggregation across tiles, blending the overlap</li>
-<li>Configurable tile size and overlap</li>
-<li>Single process, not a cluster</li>
-<li>Library only, no CLI command. The CLI runs tiles one after another and polygonizes the stitched mask once</li>
-</ul>
-</div>
-<div class="card">
-<h3>Explainability</h3>
-<ul>
-<li>Occlusion sensitivity maps</li>
-<li>Saliency map from confidence</li>
-<li>Per-pixel confidence maps</li>
-<li>Heatmap overlay on the source image</li>
-<li>Library only, no CLI command</li>
 </ul>
 </div>
 </div>

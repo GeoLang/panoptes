@@ -95,7 +95,7 @@ output shapes the file has to have.
 
 ```
 panoptes-core       Core types: tensors, model configs, inference traits, metrics
-panoptes-raster     Tile I/O, sliding windows, pyramids, change detection
+panoptes-raster     Tile I/O, sliding windows, change detection
 panoptes-vector     Polygonization, simplification, pixel to map coordinates, GeoJSON export
 panoptes-models     Model catalog and processing pipeline
 panoptes-cli        Command-line interface
@@ -210,15 +210,13 @@ rest are dropped. So run `panoptes-buildings-v2.onnx` as `--model buildings`, no
   at pixel resolution and carry no interior rings. A building with a courtyard comes out
   solid. Douglas-Peucker simplification is implemented in `panoptes-vector` and nothing
   calls it.
-- There is no multi-resolution or scale-invariant detection. The pyramid builder in
-  `panoptes-raster` has no caller: inference runs at one scale and change detection is a
-  single-scale pixel difference.
+- There is no multi-resolution or scale-invariant detection. Inference runs at one scale
+  and change detection is a single-scale pixel difference.
 - Tiling bounds the model input, not memory. Loading decodes the whole file into a
   full-image f32 array before any tiling, so a 50k x 50k RGB image needs 30 GB.
-- Tile-parallel inference across rayon, with overlap blending on merge, exists in the
-  library and has no caller outside its own test. The CLI path runs tiles one after
-  another, takes each pixel's class from the tile whose center is nearest, and polygonizes
-  the stitched mask once, so a feature across tiles is one polygon.
+- Tiles run one after another. Each pixel's class is from the tile whose center is
+  nearest, and the stitched mask is polygonized once, so a feature across tiles is one
+  polygon.
 - Every class is polygonized, background (class 0) included.
 - Tiles are whole tiles only. An image smaller than `--tile-size` in either dimension
   yields no tiles at all. The last tile of each row and column is aligned to the image
@@ -227,21 +225,9 @@ rest are dropped. So run `panoptes-buildings-v2.onnx` as `--model buildings`, no
   an image file's geotransform, so the GeoJSON carries no CRS and its coordinates are
   image row/column values. Reprojecting them is left to the caller. A
   [geoplumb layer](#from-a-geoplumb-layer) writes EPSG:4326 instead.
-- COG reading does not decode pixels and nothing reaches it. The module parses the IFD
-  chain and tile offsets, and a tile read returns the raw bytes. The compression field
-  is recorded and never acted on, so there is no decompression and no pixel decode. It is
-  local-file only too, with no HTTP or S3 client. Image loading goes through the `image`
-  crate instead, so the CLI never enters this path.
-- Satellite preprocessing (DN to TOA, DOS1, pan-sharpening, the spectral indices, band
-  compositing) is library code the CLI cannot reach. `SatelliteImage` is constructed nowhere in the workspace,
-  including tests, and the only file reader calls `to_rgb8()`, so every image becomes
-  3-channel 8-bit RGB and no NIR or SWIR band can enter. The `Sensor` enum is a bare tag
-  with no calibration coefficients.
 - Object detection exists as a library result type. The threshold and ONNX engines
   produce it for a `TaskType::Detection` config, but no catalog entry or CLI command uses
   that task, and there is no non-maximum suppression.
-- `panoptes-raster::explain` provides occlusion sensitivity and a saliency map derived
-  from confidence. Grad-CAM is declared in the enum but not implemented.
 
 ## Catalog Models
 

@@ -54,23 +54,6 @@ pub fn detect_change(before: &ImageTensor, after: &ImageTensor, threshold: f32) 
     }
 }
 
-/// Compute per-band statistics of change.
-pub fn band_change_stats(before: &ImageTensor, after: &ImageTensor) -> Vec<f32> {
-    let shape = before.shape();
-    let (c, h, w) = (shape[0], shape[1], shape[2]);
-    let pixel_count = (h * w) as f32;
-
-    (0..c)
-        .map(|ci| {
-            let sum: f32 = (0..h)
-                .flat_map(|y| (0..w).map(move |x| (y, x)))
-                .map(|(y, x)| (after[[ci, y, x]] - before[[ci, y, x]]).abs())
-                .sum();
-            sum / pixel_count
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -98,14 +81,5 @@ mod tests {
         let before = Array3::from_elem((3, 32, 32), 0.0_f32);
         let after = Array3::from_elem((3, 32, 64), 0.0_f32);
         detect_change(&before, &after, 0.5);
-    }
-
-    #[test]
-    fn test_band_change_stats() {
-        let before = Array3::from_elem((3, 4, 4), 0.0_f32);
-        let after = Array3::from_elem((3, 4, 4), 10.0_f32);
-        let stats = band_change_stats(&before, &after);
-        assert_eq!(stats.len(), 3);
-        assert!((stats[0] - 10.0).abs() < 1e-5);
     }
 }

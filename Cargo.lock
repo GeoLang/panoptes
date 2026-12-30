@@ -3164,12 +3164,10 @@ dependencies = [
  "image",
  "ndarray",
  "panoptes-core",
- "rayon",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
- "tiff",
 ]
 
 [[package]]
