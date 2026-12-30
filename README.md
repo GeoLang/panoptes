@@ -4,8 +4,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 
 Panoptes is a Rust library and CLI for aerial and satellite imagery.
-It turns segmentation masks into GeoJSON polygons and can compare images
-from two dates for changes.
+It turns segmentation masks into GeoJSON polygons.
 
 ## Quick Start
 

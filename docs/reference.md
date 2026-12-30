@@ -7,7 +7,7 @@
 
 **Rust library and CLI that segments aerial and satellite imagery and writes the result as GeoJSON polygons.**
 
-Segmentation runs an ONNX model, either the published building weights or one you supply. Change detection is pixel differencing. The polygons are traced pixel-edge outlines of connected components, in pixel coordinates for an image file and in EPSG:4326 longitude/latitude for a [geoplumb layer](#from-a-geoplumb-layer), see [Limitations](#limitations).
+Segmentation runs an ONNX model, either the published building weights or one you supply. The polygons are traced pixel-edge outlines of connected components, in pixel coordinates for an image file and in EPSG:4326 longitude/latitude for a [geoplumb layer](#from-a-geoplumb-layer), see [Limitations](#limitations).
 
 ## Model weights
 
@@ -76,16 +76,14 @@ Roads, landcover, vegetation and change have no weights, published or planned. `
 takes four catalog names, `buildings`, `roads`, `vegetation` and `landcover`, so naming
 one of the last three runs a threshold heuristic instead: a smoke test for the tiling,
 polygonization and GeoJSON path, not feature extraction, and its output is not a
-prediction about the imagery. There is no `change` catalog name to pass to `--model`, the
-`panoptes change` command does pixel differencing with no model. To run one of those
-tasks, supply your own ONNX segmentation model with
+prediction about the imagery. There is no `change` catalog name to pass to `--model`. To
+run one of those tasks, supply your own ONNX segmentation model with
 `--model path/to/model.onnx`. [Model contract](#model-contract) states the exact input and
 output shapes the file has to have.
 
 ## Features
 
 - **Semantic segmentation**: per-pixel classification, driven by the published building weights or an ONNX model you supply
-- **Change detection**: pixel differencing between two images, no model involved
 - **Vector output**: one traced outline per connected component, written as GeoJSON with `class_id`, `area_px` and `confidence` properties
 - **Sliding window**: tiled processing, so the model input is bounded whatever the image size. The CLI overlaps tiles by a quarter of `--tile-size` and has no overlap flag
 - **Quality metrics**: IoU, mean IoU and pixel accuracy against a ground-truth mask of the same size. A class in neither mask has no IoU and is left out of the mean
@@ -95,7 +93,7 @@ output shapes the file has to have.
 
 ```
 panoptes-core       Core types: tensors, model configs, inference traits, metrics
-panoptes-raster     Tile I/O, sliding windows, change detection
+panoptes-raster     Tile I/O, sliding windows
 panoptes-vector     Polygonization, simplification, pixel to map coordinates, GeoJSON export
 panoptes-models     Model catalog and processing pipeline
 panoptes-cli        Command-line interface
@@ -109,9 +107,6 @@ panoptes segment --input image.png --output out.geojson --model buildings
 
 # Run your own ONNX segmentation model (build with --features onnx)
 panoptes segment --input image.png --output out.geojson --model path/to/model.onnx
-
-# Detect changes between two dates
-panoptes change --before 2022.tif --after 2024.tif --output changes.geojson
 
 # List catalog models and where their weights come from
 panoptes models
@@ -210,8 +205,7 @@ rest are dropped. So run `panoptes-buildings-v2.onnx` as `--model buildings`, no
   at pixel resolution and carry no interior rings. A building with a courtyard comes out
   solid. Douglas-Peucker simplification is implemented in `panoptes-vector` and nothing
   calls it.
-- There is no multi-resolution or scale-invariant detection. Inference runs at one scale
-  and change detection is a single-scale pixel difference.
+- There is no multi-resolution or scale-invariant detection. Inference runs at one scale.
 - Tiling bounds the model input, not memory. Loading decodes the whole file into a
   full-image f32 array before any tiling, so a 50k x 50k RGB image needs 30 GB.
 - Tiles run one after another. Each pixel's class is from the tile whose center is

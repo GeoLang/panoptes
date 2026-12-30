@@ -1,7 +1,6 @@
 //! # panoptes-raster
 //!
-//! Raster tile reading, windowing, and change detection.
+//! Raster tile reading and windowing.
 
-pub mod change;
 pub mod tile;
 pub mod window;

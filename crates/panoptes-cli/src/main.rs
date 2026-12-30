@@ -99,21 +99,6 @@ pub enum Commands {
         #[arg(long)]
         imagenet_normalize: bool,
     },
-    /// Detect change between two images.
-    Change {
-        /// Before image path.
-        #[arg(long)]
-        before: PathBuf,
-        /// After image path.
-        #[arg(long)]
-        after: PathBuf,
-        /// Output GeoJSON path.
-        #[arg(short, long)]
-        output: PathBuf,
-        /// Change detection threshold (0.0-1.0).
-        #[arg(short, long, default_value = "0.3")]
-        threshold: f32,
-    },
     /// List available models.
     Models,
     /// Evaluate predictions against ground truth.
@@ -173,12 +158,6 @@ fn main() {
                 imagenet_normalize,
             )
         }
-        Commands::Change {
-            before,
-            after,
-            output,
-            threshold,
-        } => commands::change(&before, &after, &output, threshold),
         Commands::Models => commands::list_models(),
         Commands::Evaluate {
             prediction,

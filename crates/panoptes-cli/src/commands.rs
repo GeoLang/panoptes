@@ -12,12 +12,11 @@ use panoptes_core::model::{ClassDef, InputSpec, ModelConfig, PixelScaling, TaskT
 use panoptes_core::tensor::ImageTensor;
 use panoptes_models::catalog;
 use panoptes_models::pipeline::{ImageResult, Pipeline};
-use panoptes_raster::change::detect_change;
 use panoptes_raster::tile::load_image;
 use panoptes_raster::window::WindowConfig;
 use panoptes_vector::geojson_io::to_geojson_string;
 use panoptes_vector::georeference::{MapGrid, map_coordinates, pixel_to_map};
-use panoptes_vector::polygonize::{VectorFeature, polygonize_class};
+use panoptes_vector::polygonize::VectorFeature;
 
 const README_MODEL_SECTION: &str = "https://github.com/GeoLang/panoptes#model-weights";
 
@@ -416,49 +415,6 @@ fn exit_unless_same_size(
         );
         std::process::exit(1);
     }
-}
-
-pub fn change(before: &Path, after: &Path, output: &Path, threshold: f32) {
-    let before_img = match load_image(before) {
-        Ok(img) => img,
-        Err(e) => {
-            eprintln!("Failed to load before image: {}", e);
-            std::process::exit(1);
-        }
-    };
-
-    let after_img = match load_image(after) {
-        Ok(img) => img,
-        Err(e) => {
-            eprintln!("Failed to load after image: {}", e);
-            std::process::exit(1);
-        }
-    };
-
-    println!("Before image: {:?}", before_img.shape());
-    println!("After image: {:?}", after_img.shape());
-
-    exit_unless_same_size(before, &before_img, after, &after_img);
-    let result = detect_change(&before_img, &after_img, threshold);
-    println!("Change ratio: {:.1}%", result.change_ratio * 100.0);
-
-    // Polygonize the change mask
-    let features = match polygonize_class(&result.change_mask, 1, 10.0, None) {
-        Ok(f) => f,
-        Err(e) => {
-            eprintln!("Polygonization failed: {}", e);
-            std::process::exit(1);
-        }
-    };
-
-    println!("Detected {} change regions", features.len());
-
-    let geojson = to_geojson_string(&features);
-    if let Err(e) = std::fs::write(output, &geojson) {
-        eprintln!("Failed to write output: {}", e);
-        std::process::exit(1);
-    }
-    println!("Output written to: {}", output.display());
 }
 
 pub fn list_models() {

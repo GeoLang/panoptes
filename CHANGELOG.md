@@ -19,6 +19,8 @@ All notable changes to this project will be documented in this file.
 
 - 2026-12-30: the `satellite`, `explain`, `distributed`, `pyramid` and `cog` modules and
   `band_change_stats`, which nothing called.
+- 2026-12-30: the command `panoptes change` and `panoptes_raster::change`. The Raster tools of
+  viewtopia compare two rasters.
 
 ## [Unreleased] - 2026-12-17
 

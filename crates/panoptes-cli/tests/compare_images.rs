@@ -8,7 +8,7 @@ fn write_gray_image(path: &Path, width: usize, pixels: &[u8]) {
 }
 
 struct ImagePair {
-    directory: tempfile::TempDir,
+    _directory: tempfile::TempDir,
     first: PathBuf,
     second: PathBuf,
 }
@@ -18,7 +18,7 @@ fn image_pair(first: (usize, &[u8]), second: (usize, &[u8])) -> ImagePair {
     let pair = ImagePair {
         first: directory.path().join("first.pgm"),
         second: directory.path().join("second.pgm"),
-        directory,
+        _directory: directory,
     };
     write_gray_image(&pair.first, first.0, first.1);
     write_gray_image(&pair.second, second.0, second.1);
@@ -51,24 +51,4 @@ fn evaluate_refuses_images_of_different_sizes() {
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("2x2") && stderr.contains("4x1"), "{stderr}");
-}
-
-#[test]
-fn change_refuses_images_of_different_sizes() {
-    let pair = image_pair((4, &[0; 16]), (2, &[0; 4]));
-    let output_path = pair.directory.path().join("changes.geojson");
-    let output = Command::new(env!("CARGO_BIN_EXE_panoptes"))
-        .arg("change")
-        .arg("--before")
-        .arg(&pair.first)
-        .arg("--after")
-        .arg(&pair.second)
-        .arg("--output")
-        .arg(&output_path)
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1));
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("4x4") && stderr.contains("2x2"), "{stderr}");
-    assert!(!output_path.exists());
 }

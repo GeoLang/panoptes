@@ -34,11 +34,11 @@
         </div>
         <div class="notice">
             <p><strong>Experimental.</strong> Download the <a href="https://github.com/GeoLang/panoptes/releases/tag/weights-buildings-v2">building model weights</a> to your working directory.</p>
-            <p>For roads, land cover, or vegetation, supply your own ONNX model with <code>--model</code>. Change detection runs without a model.</p>
+            <p>For roads, land cover, or vegetation, supply your own ONNX model with <code>--model</code>.</p>
         </div>
         <div class="stats">
 <div class="stat"><div class="num">5</div><div class="label">Rust crates</div></div>
-<div class="stat"><div class="num">4</div><div class="label">CLI commands</div></div>
+<div class="stat"><div class="num">3</div><div class="label">CLI commands</div></div>
 <div class="stat"><div class="num">1</div><div class="label">Published model weights</div></div>
 </div>
     </div>
@@ -56,16 +56,6 @@
 <li>ONNX Runtime inference, needing <code>--features onnx</code> and a system libonnxruntime. The release workflow builds without the feature, so published binaries cannot run ONNX</li>
 <li>User-supplied <code>.onnx</code> model</li>
 <li>Threshold heuristic for smoke tests</li>
-</ul>
-</div>
-<div class="card">
-<h3>Change Detection</h3>
-<ul>
-<li>Compares a before and an after image</li>
-<li>Pixel differencing, no model</li>
-<li>Change magnitude scoring</li>
-<li>Single scale</li>
-<li>GeoJSON change polygons</li>
 </ul>
 </div>
 <div class="card">
@@ -116,7 +106,7 @@
 downloaded into the working directory.</p>
 <ul>
 <li><code>--model roads</code>, <code>--model vegetation</code>, and <code>--model landcover</code> use the threshold heuristic. Their catalog entries define input size, classes, and thresholds.</li>
-<li><code>panoptes models</code> lists <code>panoptes-change-v1</code> as catalog metadata. Use the change detection command to compare images.</li>
+<li><code>panoptes models</code> lists <code>panoptes-change-v1</code> as catalog metadata.</li>
 <li>Pass <code>--model path/to/model.onnx</code> to run your own segmentation model.</li>
 </ul>
 <div aria-label="Catalog Models" class="table-scroll" role="region" tabindex="0"><table>
@@ -161,9 +151,6 @@ panoptes segment --input aerial.png --output buildings.geojson --model buildings
 
 # Or segment with your own ONNX model
 panoptes segment --input aerial.png --output out.geojson --model path/to/model.onnx
-
-# Detect changes between two dates
-panoptes change --before 2022.tif --after 2024.tif --output changes.geojson
 
 # List catalog models and where their weights come from
 panoptes models
